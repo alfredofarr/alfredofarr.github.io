@@ -3,17 +3,69 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FARR</title>
+<title>Freddy FARR</title>
+<meta name="description" content="Freddy FARR: mi música, mis dibujos y mis cosas.">
 <style>
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f7f3e8;font-family:Georgia,'Times New Roman',serif}
-h1{color:#b08d2f;font-size:4rem;letter-spacing:.3em;margin:0}
-.bar{width:120px;height:3px;background:#1b2a4a;margin:1.5rem 0}
-p{color:#1b2a4a;font-size:1.25rem;letter-spacing:.1em}
+:root{--navy:#1b2a4a;--gold:#b08d2f;--cream:#f7f3e8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--navy);font-family:Georgia,'Times New Roman',serif;line-height:1.6}
+header{text-align:center;padding:4rem 1rem 2rem}
+h1{color:var(--gold);font-size:clamp(2.5rem,10vw,4rem);letter-spacing:.3em;margin:0}
+.bar{width:120px;height:3px;background:var(--navy);margin:1.2rem auto}
+.tag{letter-spacing:.1em;font-size:1.15rem;margin:0}
+nav{display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;padding:1rem}
+nav a,button{color:var(--navy);text-decoration:none;border:1px solid var(--navy);padding:.4rem 1rem;background:transparent;font:inherit;cursor:pointer}
+nav a:hover,button:hover{background:var(--navy);color:var(--cream)}
+main{max-width:760px;margin:0 auto;padding:1rem 1.25rem 3rem}
+section{padding:1.5rem 0;border-top:1px solid rgba(27,42,74,.2)}
+h2{color:var(--gold);letter-spacing:.15em;text-transform:uppercase;font-size:1.2rem}
+footer{text-align:center;padding:2rem;font-size:.9rem;opacity:.7}
+.lang{text-align:center}
+[data-en]{display:none}
+html.en [data-es]{display:none}
+html.en [data-en]{display:revert}
 </style>
 </head>
 <body>
+<header>
 <h1>FARR</h1>
 <div class="bar"></div>
-<p>En construcción</p>
+<p class="tag" data-es>Freddy. Mi música, mis dibujos y mis cosas.</p>
+<p class="tag" data-en>Freddy. My music, my drawings and my things.</p>
+</header>
+<div class="lang"><button id="lang" type="button">EN / ES</button></div>
+<nav>
+<a href="#musica"><span data-es>Música</span><span data-en>Music</span></a>
+<a href="#nombres"><span data-es>Nombres</span><span data-en>Names</span></a>
+<a href="#dibujos"><span data-es>Dibujos</span><span data-en>Drawings</span></a>
+<a href="#contacto"><span data-es>Contacto</span><span data-en>Contact</span></a>
+</nav>
+<main>
+<section id="musica">
+<h2 data-es>Música</h2><h2 data-en>Music</h2>
+<p data-es>Mis canciones y videos. Pronto.</p><p data-en>My songs and videos. Coming soon.</p>
+</section>
+<section id="nombres">
+<h2 data-es>Nombres</h2><h2 data-en>Names</h2>
+<p data-es>La página de nombres y sus significados que hizo mi mamá. Pronto.</p>
+<p data-en>My mom's page of names and their meanings. Coming soon.</p>
+</section>
+<section id="dibujos">
+<h2 data-es>Dibujos</h2><h2 data-en>Drawings</h2>
+<p data-es>Mis retratos a lápiz. Pronto.</p><p data-en>My pencil portraits. Coming soon.</p>
+</section>
+<section id="contacto">
+<h2 data-es>Contacto</h2><h2 data-en>Contact</h2>
+<p data-es>Para cuentos y regalos personalizados visita <a href="https://www.somosfarr.com">somosfarr.com</a>.</p>
+<p data-en>For personalized stories and gifts visit <a href="https://www.somosfarr.com">somosfarr.com</a>.</p>
+</section>
+</main>
+<footer>&copy; <span id="y"></span> Freddy FARR</footer>
+<script>
+var h=document.documentElement,b=document.getElementById('lang');
+if(localStorage.getItem('lang')==='en'||(!localStorage.getItem('lang')&&navigator.language.slice(0,2)==='en')){h.classList.add('en');h.lang='en'}
+b.onclick=function(){var en=h.classList.toggle('en');h.lang=en?'en':'es';localStorage.setItem('lang',en?'en':'es')};
+document.getElementById('y').textContent=new Date().getFullYear();
+</script>
 </body>
 </html>
