@@ -19,6 +19,8 @@ nav a:hover,button:hover{background:var(--navy);color:var(--cream)}
 main{max-width:760px;margin:0 auto;padding:1rem 1.25rem 3rem}
 section{padding:1.5rem 0;border-top:1px solid rgba(27,42,74,.2)}
 h2{color:var(--gold);letter-spacing:.15em;text-transform:uppercase;font-size:1.2rem}
+.embed{max-width:540px;margin:0 auto}
+.embed blockquote{margin:0}
 footer{text-align:center;padding:2rem;font-size:.9rem;opacity:.7}
 .lang{text-align:center}
 [data-en]{display:none}
@@ -38,6 +40,7 @@ html.en [data-en]{display:revert}
 <a href="#musica"><span data-es>Música</span><span data-en>Music</span></a>
 <a href="#nombres"><span data-es>Nombres</span><span data-en>Names</span></a>
 <a href="#dibujos"><span data-es>Dibujos</span><span data-en>Drawings</span></a>
+<a href="#reels">Reels</a>
 <a href="#contacto"><span data-es>Contacto</span><span data-en>Contact</span></a>
 </nav>
 <main>
@@ -54,6 +57,13 @@ html.en [data-en]{display:revert}
 <h2 data-es>Dibujos</h2><h2 data-en>Drawings</h2>
 <p data-es>Mis retratos a lápiz. Pronto.</p><p data-en>My pencil portraits. Coming soon.</p>
 </section>
+<section id="reels">
+<h2>Reels</h2>
+<div class="embed">
+<blockquote class="instagram-media" data-instgrm-permalink="https://www.instagram.com/reel/Dg4GwupvqeP/?utm_source=ig_embed&amp;utm_campaign=loading" data-instgrm-version="14"></blockquote>
+<script async src="https://www.instagram.com/embed.js"></script>
+</div>
+</section>
 <section id="contacto">
 <h2 data-es>Contacto</h2><h2 data-en>Contact</h2>
 <p data-es>Para cuentos y regalos personalizados visita <a href="https://www.somosfarr.com">somosfarr.com</a>.</p>
@@ -69,3 +79,4 @@ document.getElementById('y').textContent=new Date().getFullYear();
 </script>
 </body>
 </html>
+
