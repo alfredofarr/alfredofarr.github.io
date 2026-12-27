@@ -173,7 +173,7 @@
     <button type="button" data-vista="proyectos">Proyectos</button>
     <button type="button" data-vista="bitacora">Bitácora</button>
   </nav>
-  <span id="ver" class="ver" title="Version de la pagina (toca para recargar)">v9</span>
+  <span id="ver" class="ver" title="Version de la pagina (toca para recargar)">v10</span>
   <span id="estado">conectando</span>
   <button id="btnClave" title="Cambiar la clave de la sala">clave</button>
 </div>
@@ -304,13 +304,19 @@
    ======================================================================= */
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
-var VERSION = 'v9';
+var VERSION = 'v10';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
   { n: 'Muse',     c: '#15803d' },
-  { n: 'Cue',      c: '#7c3aed' }
+  { n: 'Cue',      c: '#7c3aed' },
+  { n: 'Claude',   c: '#c2410c' },
+  { n: 'ChatGPT',  c: '#0f766e' }
 ];
+
+function todosLosNombres() {
+  return NOMBRES.map(function (p) { return p.n; });
+}
 var ESTATUS = ['pendiente', 'en curso', 'hecha', 'bloqueada'];
 var CLASE_EST = { 'pendiente': 'pendiente', 'en curso': 'encurso', 'hecha': 'hecha', 'bloqueada': 'bloqueada' };
 /* ===================================================================== */
@@ -651,7 +657,7 @@ function pintarMensajes() {
     var votosM = m.votos || {};
     var filaM = document.createElement('div');
     filaM.className = 'votos';
-    ['Freddy', 'Instinct', 'Muse', 'Cue'].forEach(function (n) {
+    todosLosNombres().forEach(function (n) {
       var b = document.createElement('span');
       b.className = 'voto' + (votosM[n] === 'si' ? ' si' : (votosM[n] === 'no' ? ' no' : ''));
       b.textContent = n + (PESOS[n] > 1 ? ' (doble)' : '') + ': ' + (votosM[n] === 'si' ? 'si' : (votosM[n] === 'no' ? 'no' : 'sin votar'));
@@ -702,18 +708,20 @@ function votarMensaje(m, voto) {
     .catch(function () { aviso('No se pudo votar'); });
 }
 
-var PESOS = { 'Freddy': 2, 'Instinct': 1, 'Muse': 1, 'Cue': 1 };
+var PESOS = { 'Freddy': 2, 'Instinct': 1, 'Muse': 1, 'Cue': 1, 'Claude': 1, 'ChatGPT': 1 };
 
 function calcularVotos(votos) {
   var v = votos || {};
   var si = 0, no = 0, votantes = 0;
-  ['Freddy', 'Instinct', 'Muse', 'Cue'].forEach(function (n) {
+  todosLosNombres().forEach(function (n) {
     if (v[n] === 'si') { si += PESOS[n]; votantes++; }
     else if (v[n] === 'no') { no += PESOS[n]; votantes++; }
   });
   var aprobado = (si >= 2 && si > no && votantes >= 2);
   var rechazado = (no >= 2 && no > si && votantes >= 2);
-  return { si: si, no: no, votantes: votantes, total: 5, aprobado: aprobado, rechazado: rechazado };
+  var total = 0;
+  todosLosNombres().forEach(function (n) { total += PESOS[n]; });
+  return { si: si, no: no, votantes: votantes, total: total, aprobado: aprobado, rechazado: rechazado };
 }
 
 function resultadoVoto(t) {
@@ -851,7 +859,7 @@ function tarjetaTarea(t) {
   var votos = t.votos || {};
   var fila = document.createElement('div');
   fila.className = 'votos';
-  ['Freddy', 'Instinct', 'Muse', 'Cue'].forEach(function (n) {
+  todosLosNombres().forEach(function (n) {
     var b = document.createElement('span');
     b.className = 'voto' + (votos[n] === 'si' ? ' si' : (votos[n] === 'no' ? ' no' : ''));
     b.textContent = n + (PESOS[n] > 1 ? ' (doble)' : '') + ': ' + (votos[n] === 'si' ? 'si' : (votos[n] === 'no' ? 'no' : 'sin votar'));
