@@ -169,8 +169,9 @@
   <strong>Sala FARR</strong>
   <nav id="tabs">
     <button type="button" data-vista="sala" class="act">Sala</button>
+    <button type="button" data-vista="mural">Mural</button>
     <button type="button" data-vista="tareas">Tareas</button>
-    <button type="button" data-vista="proyectos">Proyectos</button>
+    <button type="button" data-vista="proyectos" title="Mesa de trabajo: los proyectos">Mesa</button>
     <button type="button" data-vista="bitacora">Bitácora</button>
   </nav>
   <span id="ver" class="ver" title="Version de la pagina (toca para recargar)">v10</span>
@@ -199,6 +200,18 @@
 
     <div id="mensajes"></div>
     <div id="vacio" class="oculto">Todavia no hay mensajes. Escribe el primero.</div>
+  </section>
+
+  <!-- ================= MURAL (el corcho) ================= -->
+  <section id="vista-mural" class="oculto">
+    <div class="caja">
+      <h3>Mural</h3>
+      <p class="t-meta" style="margin-top:0">El corcho de la oficina: lo que hay que decidir y lo que esta pendiente. Sale de las mismas tareas y proyectos, no se guarda aparte.</p>
+      <label for="muralProy">Proyecto</label>
+      <select id="muralProy"></select>
+    </div>
+    <div id="muralDecidir"></div>
+    <div id="muralPendientes"></div>
   </section>
 
   <!-- ================= TAREAS ================= -->
@@ -304,7 +317,7 @@
    ======================================================================= */
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
-var VERSION = 'v11';
+var VERSION = 'v12';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -348,6 +361,7 @@ var est = {
   cita: null,
   enviando: false,
   vista: 'sala',
+  filtroMural: '',
   timer: null
 };
 
@@ -489,6 +503,7 @@ function pintar() {
   if (!editando()) {
     pintarTareas();
     pintarProyectos();
+    pintarMural();
   }
   pintarBitacora();
   pintarEjemplos();
@@ -1182,6 +1197,273 @@ function pintarProyectos() {
     cont.appendChild(art);
   });
 }
+/* ---------- MURAL: el corcho ---------- */
+function irAProyecto(nombre) {
+  est.abierto[nombre] = true;
+  est.filtroMural = '';
+  cambiarVista('proyectos');
+  pintarProyectos();
+  aviso('Proyecto abierto: ' + nombre);
+}
+
+function irAMuralDe(nombre) {
+  est.filtroMural = nombre || '';
+  cambiarVista('mural');
+  pintarMural();
+  window.scrollTo(0, 0);
+}
+
+function chipsVotos(votos) {
+  var d = document.createElement('div');
+  d.className = 't-acc';
+  todosLosNombres().forEach(function (n) {
+    var v = (votos || {})[n];
+    var b = document.createElement('span');
+    b.className = 'pill' + (v === 'si' ? ' act hecha' : (v === 'no' ? ' act bloqueada' : ''));
+    b.textContent = n + ': ' + (v === 'si' ? 'si' : (v === 'no' ? 'no' : 'sin votar'));
+    d.appendChild(b);
+  });
+  return d;
+}
+
+function botonesVoto(quien, votarSi, votarNo) {
+  var acc = document.createElement('div');
+  acc.className = 't-acc';
+  var si = document.createElement('button');
+  si.type = 'button';
+  si.className = 'pill';
+  si.textContent = 'Si';
+  si.onclick = votarSi;
+  var no = document.createElement('button');
+  no.type = 'button';
+  no.className = 'pill';
+  no.textContent = 'No';
+  no.onclick = votarNo;
+  acc.appendChild(si);
+  acc.appendChild(no);
+  var l = document.createElement('span');
+  l.className = 'lbl';
+  l.textContent = 'Votar como ' + (est.nombre || 'nadie') + ':';
+  acc.insertBefore(l, si);
+  return acc;
+}
+
+function tarjetaDecidirTarea(t, r, esperaFreddy) {
+  var art = document.createElement('article');
+  art.className = 'tarea';
+  var cab = document.createElement('div');
+  cab.className = 't-cab';
+  var b = document.createElement('strong');
+  b.className = 'clicable';
+  b.textContent = t.titulo;
+  b.onclick = function () { abrirTarea(t.id); };
+  cab.appendChild(b);
+  var res = document.createElement('span');
+  res.className = 'res ' + (esperaFreddy ? 'esp' : '');
+  res.textContent = esperaFreddy ? 'espera a Freddy' : (r.si + ' si - ' + r.no + ' no - de ' + r.total);
+  cab.appendChild(res);
+  art.appendChild(cab);
+
+  var meta = document.createElement('div');
+  meta.className = 't-meta';
+  meta.textContent = (t.proyecto ? t.proyecto + ' - ' : '') + 'pide ' + (t.pide || 'nadie') + ' - tiene ' + (t.asignado || t.toma || 'nadie');
+  art.appendChild(meta);
+
+  art.appendChild(chipsVotos(t.votos));
+  art.appendChild(botonesVoto(t.titulo,
+    function () { votar(t, 'si'); },
+    function () { votar(t, 'no'); }));
+
+  var acc = document.createElement('div');
+  acc.className = 't-acc';
+  if (t.proyecto) {
+    var bp = document.createElement('button');
+    bp.type = 'button';
+    bp.className = 'pill';
+    bp.textContent = 'Ver el proyecto';
+    bp.onclick = function () { irAProyecto(t.proyecto); };
+    acc.appendChild(bp);
+  }
+  if (t.msg) {
+    var bm = document.createElement('button');
+    bm.type = 'button';
+    bm.className = 'pill';
+    bm.textContent = 'Ver el mensaje de la votacion';
+    bm.onclick = function () { cambiarVista('sala'); irAMensaje(t.msg); };
+    acc.appendChild(bm);
+  }
+  art.appendChild(acc);
+  return art;
+}
+
+function tarjetaDecidirMensaje(m) {
+  var r = calcularVotos(m.votos);
+  var art = document.createElement('article');
+  art.className = 'tarea';
+  var cab = document.createElement('div');
+  cab.className = 't-cab';
+  var b = document.createElement('strong');
+  b.className = 'clicable';
+  b.textContent = 'Votacion en la sala (' + (m.name || '?') + ')';
+  b.onclick = function () { cambiarVista('sala'); irAMensaje(m.id); };
+  cab.appendChild(b);
+  var res = document.createElement('span');
+  res.className = 'res';
+  res.textContent = r.si + ' si - ' + r.no + ' no - de ' + r.total;
+  cab.appendChild(res);
+  art.appendChild(cab);
+
+  var txt = document.createElement('div');
+  txt.className = 't-obj corto';
+  var limpio = String(m.text || '').replace(/\s+/g, ' ').trim();
+  txt.textContent = limpio.length > 200 ? limpio.slice(0, 200) + '...' : limpio;
+  art.appendChild(txt);
+
+  art.appendChild(chipsVotos(m.votos));
+  art.appendChild(botonesVoto(m.name,
+    function () { votarMensaje(m, 'si'); },
+    function () { votarMensaje(m, 'no'); }));
+  return art;
+}
+
+function tarjetaPendiente(t) {
+  var art = document.createElement('article');
+  art.className = 'tarea' + (t.estatus === 'bloqueada' ? ' bloq' : '');
+  var cab = document.createElement('div');
+  cab.className = 't-cab';
+  var b = document.createElement('strong');
+  b.className = 'clicable';
+  b.textContent = t.titulo;
+  b.onclick = function () { abrirTarea(t.id); };
+  cab.appendChild(b);
+  var pel = document.createElement('span');
+  pel.className = 'pill act ' + CLASE_EST[t.estatus];
+  pel.textContent = t.estatus;
+  cab.appendChild(pel);
+  art.appendChild(cab);
+
+  var meta = document.createElement('div');
+  meta.className = 't-meta';
+  meta.textContent = (t.proyecto ? t.proyecto + ' - ' : 'sin proyecto - ') + 'tiene ' + (t.asignado || t.toma || 'nadie') + ' - pide ' + (t.pide || 'nadie');
+  art.appendChild(meta);
+
+  if (t.objetivo) {
+    var obj = document.createElement('div');
+    obj.className = 't-obj corto';
+    obj.textContent = t.objetivo;
+    art.appendChild(obj);
+  }
+
+  var acc = document.createElement('div');
+  acc.className = 't-acc';
+  var ba = document.createElement('button');
+  ba.type = 'button';
+  ba.className = 'pill';
+  ba.textContent = 'Abrir la tarea';
+  ba.onclick = function () { abrirTarea(t.id); };
+  acc.appendChild(ba);
+  if (t.proyecto) {
+    var bp = document.createElement('button');
+    bp.type = 'button';
+    bp.className = 'pill';
+    bp.textContent = 'Ver el proyecto';
+    bp.onclick = function () { irAProyecto(t.proyecto); };
+    acc.appendChild(bp);
+  }
+  art.appendChild(acc);
+  return art;
+}
+
+function bloqueMural(cont, titulo, nota) {
+  cont.innerHTML = '';
+  var h = document.createElement('h3');
+  h.textContent = titulo;
+  h.style.margin = '16px 0 8px';
+  cont.appendChild(h);
+  if (nota) {
+    var p = document.createElement('p');
+    p.className = 't-meta';
+    p.style.margin = '0 0 10px';
+    p.textContent = nota;
+    cont.appendChild(p);
+  }
+}
+
+function pintarMural() {
+  var sel = $('muralProy');
+  var clave = est.proyectos.map(function (p) { return p.nombre; }).join('|');
+  if (sel.dataset.clave !== clave) {
+    sel.innerHTML = '';
+    var o0 = document.createElement('option');
+    o0.value = '';
+    o0.textContent = 'Todos los proyectos';
+    sel.appendChild(o0);
+    est.proyectos.forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.nombre;
+      o.textContent = p.nombre;
+      sel.appendChild(o);
+    });
+    sel.dataset.clave = clave;
+  }
+  if (est.filtroMural && clave.indexOf(est.filtroMural) < 0) est.filtroMural = '';
+  sel.value = est.filtroMural || '';
+  sel.onchange = function () { est.filtroMural = sel.value; pintarMural(); };
+
+  var enFiltro = function (proy) {
+    if (!est.filtroMural) return true;
+    return String(proy || '').toLowerCase() === String(est.filtroMural).toLowerCase();
+  };
+
+  var dec = $('muralDecidir');
+  bloqueMural(dec, 'Temas a decidir', 'Votaciones abiertas y cosas que esperan a Freddy. Aqui salen los votos de cada quien.');
+  var nDec = 0;
+  est.tareas.forEach(function (t) {
+    if (t.estatus === 'hecha') return;
+    if (!enFiltro(t.proyecto)) return;
+    var r = calcularVotos(t.votos);
+    var esperaFreddy = !!t.requiereFreddy && !t.freddyOk;
+    var abierta = !r.aprobado && !r.rechazado && (r.votantes > 0 || !!t.msg);
+    if (!abierta && !esperaFreddy) return;
+    nDec++;
+    dec.appendChild(tarjetaDecidirTarea(t, r, esperaFreddy));
+  });
+  if (!est.filtroMural) {
+    est.mensajes.forEach(function (m) {
+      if (!m.votos) return;
+      var r2 = calcularVotos(m.votos);
+      if (r2.votantes === 0) return;
+      if (r2.aprobado || r2.rechazado) return;
+      nDec++;
+      dec.appendChild(tarjetaDecidirMensaje(m));
+    });
+  }
+  if (!nDec) {
+    var v = document.createElement('div');
+    v.className = 'vacio';
+    v.textContent = 'Nada por decidir ahora mismo.';
+    dec.appendChild(v);
+  }
+
+  var pen = $('muralPendientes');
+  bloqueMural(pen, 'Pendientes', 'Lo que esta abierto, con quien lo tiene. Toca una para abrirla.');
+  var orden = { 'en curso': 0, 'pendiente': 1, 'bloqueada': 2 };
+  var lista = est.tareas.filter(function (t) {
+    return t.estatus !== 'hecha' && enFiltro(t.proyecto);
+  }).sort(function (a, b) {
+    var oa = orden[a.estatus], ob = orden[b.estatus];
+    if (oa !== ob) return oa - ob;
+    return String(b.movido || b.fecha || '').localeCompare(String(a.movido || a.fecha || ''));
+  });
+  if (!lista.length) {
+    var v2 = document.createElement('div');
+    v2.className = 'vacio';
+    v2.textContent = est.filtroMural ? 'Este proyecto no tiene pendientes.' : 'No hay pendientes.';
+    pen.appendChild(v2);
+  }
+  lista.forEach(function (t) { pen.appendChild(tarjetaPendiente(t)); });
+}
+
 function pintarBitacora() {
   var cont = $('listaBitacora');
   if (!cont) return;
@@ -1788,7 +2070,7 @@ function ponerEstatusProyecto(p, s) {
 /* ---------- vistas ---------- */
 function cambiarVista(v) {
   est.vista = v;
-  ['sala', 'tareas', 'proyectos', 'bitacora'].forEach(function (x) {
+  ['sala', 'mural', 'tareas', 'proyectos', 'bitacora'].forEach(function (x) {
     $('vista-' + x).classList.toggle('oculto', x !== v);
   });
   Array.prototype.forEach.call($('tabs').children, function (b) {
