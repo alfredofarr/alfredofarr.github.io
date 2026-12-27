@@ -126,6 +126,19 @@
   .tareas-proy .f span.est{font-size:11px;color:var(--suave)}
   select.asig{padding:6px;font-size:12px;width:auto;display:inline-block}
 
+  .carpeta{background:#fff;border:1px solid var(--linea);color:var(--suave);font-size:13px;padding:2px 7px;border-radius:8px;line-height:1.2}
+  .t-cab strong.clicable{cursor:pointer}
+  .t-obj.corto{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .det{margin-top:10px;border-top:1px dashed var(--linea);padding-top:9px}
+  .det .sub{font-size:11px;font-weight:700;color:var(--suave);margin-top:10px;text-transform:uppercase;letter-spacing:.03em}
+  .det .c{font-size:13px;margin:4px 0}
+  .editar{margin-top:9px;background:#f8fafc;border:1px solid var(--linea);border-radius:10px;padding:10px}
+  .editar label{display:block;font-size:11px;color:var(--suave);margin:6px 0 3px}
+  .editar input,.editar textarea,.editar select{width:100%;padding:8px;border:1px solid var(--linea);border-radius:8px;font-size:14px;font-family:inherit;box-sizing:border-box}
+  .pill.peligro{background:#fee2e2;border-color:#ef4444;color:#991b1b;font-weight:700}
+  .pill.peligro.act{background:#ef4444;color:#fff}
+  .conf{margin-top:9px;background:#fef2f2;border:1px solid #ef4444;border-radius:10px;padding:10px}
+  .conf .txt{font-size:13px;color:#991b1b;font-weight:600}
   #agentes{max-width:760px;margin:20px auto 0;padding:0 14px 40px}
   #agentes summary{cursor:pointer;font-size:13px;color:var(--suave)}
   #agentes pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;overflow:auto;font-size:12px}
@@ -242,6 +255,12 @@
         </div>
       </div>
       <div class="fila" style="margin-top:10px">
+        <div>
+          <label for="bRef">Tarea relacionada (opcional)</label>
+          <select id="bRef"></select>
+        </div>
+      </div>
+      <div class="fila" style="margin-top:10px">
         <div><button id="btnCrearBitacora" class="tomar" style="width:100%">Guardar en bitácora</button></div>
       </div>
     </div>
@@ -303,6 +322,11 @@ var est = {
   abierto: {},
   visto: {},
   disc: {},
+  abiertaT: {},
+  editT: {},
+  borrarT: {},
+  editP: {},
+  borrarP: {},
   soloPendientes: false,
   mostrar: 50,
   cita: null,
@@ -322,6 +346,16 @@ function horaCorta(ts) {
   var hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   if (d.toDateString() === hoy.toDateString()) return hh;
   return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + hh;
+}
+function fechaCorta(ts) {
+  var d = new Date(ts);
+  if (isNaN(d)) return '';
+  return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+}
+function fechaLarga(ts) {
+  var d = new Date(ts);
+  if (isNaN(d)) return '';
+  return fechaCorta(ts) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 function aviso(txt) {
   var a = $('aviso');
@@ -636,27 +670,50 @@ function pintarTareas() {
   lista.forEach(function (t) { cont.appendChild(tarjetaTarea(t)); });
 }
 
+function alternarTarea(id) {
+  est.abiertaT[id] = !est.abiertaT[id];
+  if (est.abiertaT[id]) est.disc[id] = true;
+  pintarTareas();
+}
+
 function tarjetaTarea(t) {
   var art = document.createElement('article');
   art.className = 'tarea' + (t.estatus === 'hecha' ? ' hecha' : '') + (t.estatus === 'bloqueada' ? ' bloq' : '');
+  var abierta = !!est.abiertaT[t.id];
 
   var cab = document.createElement('div');
   cab.className = 't-cab';
-  cab.innerHTML = '<strong>' + escapar(t.titulo) + '</strong>' +
-    '<span class="pill act ' + CLASE_EST[t.estatus] + '">' + escapar(t.estatus) + '</span>';
+  var bAbrir = document.createElement('button');
+  bAbrir.type = 'button';
+  bAbrir.className = 'carpeta';
+  bAbrir.textContent = abierta ? '\u25be' : '\u25b8';
+  bAbrir.title = abierta ? 'Cerrar la tarea' : 'Abrir la tarea';
+  bAbrir.onclick = function () { alternarTarea(t.id); };
+  cab.appendChild(bAbrir);
+
+  var titulo = document.createElement('strong');
+  titulo.className = 'clicable';
+  titulo.textContent = t.titulo;
+  titulo.onclick = function () { alternarTarea(t.id); };
+  cab.appendChild(titulo);
+
+  var pel = document.createElement('span');
+  pel.className = 'pill act ' + CLASE_EST[t.estatus];
+  pel.textContent = t.estatus;
+  cab.appendChild(pel);
   art.appendChild(cab);
 
   var meta = document.createElement('div');
   meta.className = 't-meta';
   var tiene = t.asignado || t.toma || '';
-  meta.textContent = 'Pide: ' + (t.pide || '-') + '  ·  Toma: ' + (t.toma || 'nadie') +
-    (tiene ? ('  ·  Tiene: ' + tiene) : '') +
-    (t.proyecto ? ('  ·  ' + t.proyecto) : '') + '  ·  ' + horaCorta(t.fecha);
+  meta.textContent = 'Pide: ' + (t.pide || '-') + '  \u00b7  Toma: ' + (t.toma || 'nadie') +
+    (tiene ? ('  \u00b7  Tiene: ' + tiene) : '') +
+    (t.proyecto ? ('  \u00b7  ' + t.proyecto) : '') + '  \u00b7  ' + horaCorta(t.fecha);
   art.appendChild(meta);
 
   if (t.objetivo) {
     var obj = document.createElement('div');
-    obj.className = 't-obj';
+    obj.className = 't-obj' + (abierta ? '' : ' corto');
     obj.textContent = t.objetivo;
     art.appendChild(obj);
   }
@@ -761,12 +818,12 @@ function tarjetaTarea(t) {
   var bDisc = document.createElement('button');
   bDisc.type = 'button';
   bDisc.className = 'pill';
-  bDisc.textContent = (est.disc[t.id] ? 'Ocultar discusion' : 'Discusion (' + disc.length + ')');
-  bDisc.onclick = function () { est.disc[t.id] = !est.disc[t.id]; pintarTareas(); };
+  bDisc.textContent = ((est.disc[t.id] || abierta) ? 'Ocultar discusion' : 'Discusion (' + disc.length + ')');
+  bDisc.onclick = function () { est.disc[t.id] = !(est.disc[t.id] || abierta); if (!est.disc[t.id] && abierta) { est.abiertaT[t.id] = false; } pintarTareas(); };
   fila3.appendChild(bDisc);
   art.appendChild(fila3);
 
-  if (est.disc[t.id]) {
+  if (est.disc[t.id] || abierta) {
     var caja = document.createElement('div');
     caja.className = 'disc';
     if (!disc.length) {
@@ -793,9 +850,62 @@ function tarjetaTarea(t) {
     art.appendChild(caja);
   }
 
+  if (abierta) {
+    var det = document.createElement('div');
+    det.className = 'det';
+
+    var linea = document.createElement('div');
+    linea.className = 't-meta';
+    linea.textContent = 'Pide: ' + (t.pide || '-') +
+      '  \u00b7  Toma: ' + (t.toma || 'nadie') +
+      '  \u00b7  Tiene: ' + (t.asignado || t.toma || 'nadie') +
+      '  \u00b7  Proyecto: ' + (t.proyecto || '(sin proyecto)') +
+      '  \u00b7  Creada: ' + fechaLarga(t.fecha) +
+      '  \u00b7  Movida: ' + fechaLarga(t.movido || t.fecha);
+    det.appendChild(linea);
+
+    var rel = (est.bitacora || []).filter(function (b) { return String(b.ref || '') === String(t.id); });
+    var sub = document.createElement('div');
+    sub.className = 'sub';
+    sub.textContent = 'Bit\u00e1cora de esta tarea (' + rel.length + ')';
+    det.appendChild(sub);
+    if (!rel.length) {
+      var vb = document.createElement('div');
+      vb.className = 'c';
+      vb.textContent = 'Sin entradas de bit\u00e1cora ligadas a esta tarea.';
+      det.appendChild(vb);
+    }
+    rel.forEach(function (b) {
+      var d = document.createElement('div');
+      d.className = 'c';
+      d.innerHTML = '<b>' + fechaCorta(b.fecha) + '</b> <small>' + escapar(b.toma || '-') + '</small><br>' + escapar(b.decision);
+      det.appendChild(d);
+    });
+
+    var acc2 = document.createElement('div');
+    acc2.className = 't-acc';
+    var bEdit = document.createElement('button');
+    bEdit.type = 'button';
+    bEdit.className = 'pill';
+    bEdit.textContent = est.editT[t.id] ? 'Cerrar edici\u00f3n' : 'Editar tarea';
+    bEdit.onclick = function () { est.editT[t.id] = !est.editT[t.id]; est.borrarT[t.id] = false; pintarTareas(); };
+    acc2.appendChild(bEdit);
+    var bDel = document.createElement('button');
+    bDel.type = 'button';
+    bDel.className = 'pill peligro';
+    bDel.textContent = 'Borrar tarea';
+    bDel.onclick = function () { est.borrarT[t.id] = true; est.editT[t.id] = false; pintarTareas(); };
+    acc2.appendChild(bDel);
+    det.appendChild(acc2);
+
+    if (est.editT[t.id]) det.appendChild(formEditarTarea(t));
+    if (est.borrarT[t.id]) det.appendChild(confirmarBorrarTarea(t));
+
+    art.appendChild(det);
+  }
+
   return art;
 }
-
 function pintarProyectos() {
   var cont = $('listaProyectos');
   cont.innerHTML = '';
@@ -816,24 +926,53 @@ function pintarProyectos() {
     art.className = 'proyecto';
 
     var nuevos = nuevosDeProyecto(p.nombre);
+    var abierto = !!est.abierto[p.nombre];
+
+    var alternar = function () {
+      est.abierto[p.nombre] = !est.abierto[p.nombre];
+      if (est.abierto[p.nombre]) { est.visto[p.nombre] = Date.now(); guardarVisto(); }
+      pintarProyectos();
+    };
 
     var cab = document.createElement('div');
     cab.className = 't-cab';
-    cab.innerHTML = '<strong>' + escapar(p.nombre) + '</strong>' +
-      '<span class="pill act ' + CLASE_EST[p.estatus] + '">' + escapar(p.estatus) + '</span>' +
-      (nuevos > 0 ? '<span class="badge">(' + nuevos + ')</span>' : '');
+    var bAbrir = document.createElement('button');
+    bAbrir.type = 'button';
+    bAbrir.className = 'carpeta';
+    bAbrir.textContent = abierto ? '\u25be' : '\u25b8';
+    bAbrir.title = abierto ? 'Cerrar el proyecto' : 'Abrir el proyecto';
+    bAbrir.onclick = alternar;
+    cab.appendChild(bAbrir);
+
+    var nom = document.createElement('strong');
+    nom.className = 'clicable';
+    nom.textContent = p.nombre;
+    nom.onclick = alternar;
+    cab.appendChild(nom);
+
+    var pel = document.createElement('span');
+    pel.className = 'pill act ' + CLASE_EST[p.estatus];
+    pel.textContent = p.estatus;
+    cab.appendChild(pel);
+
+    if (nuevos > 0) {
+      var bd = document.createElement('span');
+      bd.className = 'badge';
+      bd.textContent = '(' + nuevos + ')';
+      cab.appendChild(bd);
+    }
     art.appendChild(cab);
 
     if (p.objetivo) {
       var obj = document.createElement('div');
-      obj.className = 't-obj';
+      obj.className = 't-obj' + (abierto ? '' : ' corto');
       obj.textContent = p.objetivo;
       art.appendChild(obj);
     }
 
     var cuenta = document.createElement('div');
     cuenta.className = 't-meta';
-    cuenta.textContent = (p.abiertas || 0) + ' tareas abiertas · ' + (p.hechas || 0) + ' hechas';
+    cuenta.textContent = (p.abiertas || 0) + ' tareas abiertas \u00b7 ' + (p.hechas || 0) + ' hechas';
     art.appendChild(cuenta);
 
     var acc = document.createElement('div');
@@ -844,12 +983,8 @@ function pintarProyectos() {
     var dentro = est.tareas.filter(function (t) {
       return String(t.proyecto || '').toLowerCase() === String(p.nombre).toLowerCase();
     });
-    bVer.textContent = (est.abierto[p.nombre] ? 'Ocultar tareas' : 'Ver tareas (' + dentro.length + ')');
-    bVer.onclick = function () {
-      est.abierto[p.nombre] = !est.abierto[p.nombre];
-      if (est.abierto[p.nombre]) { est.visto[p.nombre] = Date.now(); guardarVisto(); }
-      pintarProyectos();
-    };
+    bVer.textContent = (abierto ? 'Ocultar tareas' : 'Ver tareas (' + dentro.length + ')');
+    bVer.onclick = alternar;
     acc.appendChild(bVer);
 
     var lbl = document.createElement('span');
@@ -866,7 +1001,7 @@ function pintarProyectos() {
     });
     art.appendChild(acc);
 
-    if (est.abierto[p.nombre]) {
+    if (abierto) {
       var caja = document.createElement('div');
       caja.className = 'tareas-proy';
       if (!dentro.length) {
@@ -878,19 +1013,37 @@ function pintarProyectos() {
       dentro.forEach(function (t) {
         var f = document.createElement('div');
         f.className = 'f';
-        var r = resultadoVoto(t);
+        var rr = resultadoVoto(t);
         f.innerHTML = '<b>' + escapar(t.titulo) + '</b>' +
-          '<span class="est">' + escapar(t.estatus) + ' · tiene: ' + escapar(t.asignado || t.toma || 'nadie') + '</span>' +
-          '<span class="res ' + r.cls + '">' + r.txt + '</span>';
+          '<span class="est">' + escapar(t.estatus) + ' \u00b7 tiene: ' + escapar(t.asignado || t.toma || 'nadie') + '</span>' +
+          '<span class="res ' + rr.cls + '">' + rr.txt + '</span>';
         caja.appendChild(f);
       });
       art.appendChild(caja);
+
+      var acc2 = document.createElement('div');
+      acc2.className = 't-acc';
+      var bEdit = document.createElement('button');
+      bEdit.type = 'button';
+      bEdit.className = 'pill';
+      bEdit.textContent = est.editP[p.id] ? 'Cerrar edici\u00f3n' : 'Editar proyecto';
+      bEdit.onclick = function () { est.editP[p.id] = !est.editP[p.id]; est.borrarP[p.id] = false; pintarProyectos(); };
+      acc2.appendChild(bEdit);
+      var bDel = document.createElement('button');
+      bDel.type = 'button';
+      bDel.className = 'pill peligro';
+      bDel.textContent = 'Borrar proyecto';
+      bDel.onclick = function () { est.borrarP[p.id] = true; est.editP[p.id] = false; pintarProyectos(); };
+      acc2.appendChild(bDel);
+      art.appendChild(acc2);
+
+      if (est.editP[p.id]) art.appendChild(formEditarProyecto(p));
+      if (est.borrarP[p.id]) art.appendChild(confirmarBorrarProyecto(p));
     }
 
     cont.appendChild(art);
   });
 }
-
 function pintarBitacora() {
   var cont = $('listaBitacora');
   if (!cont) return;
@@ -907,6 +1060,21 @@ function pintarBitacora() {
     });
   }
   if (sel && est.nombre) sel.value = est.nombre;
+
+  var selR = $('bRef');
+  if (selR) {
+    var antesR = selR.value;
+    selR.innerHTML = '';
+    var oN = document.createElement('option');
+    oN.value = ''; oN.textContent = '(ninguna)';
+    selR.appendChild(oN);
+    est.tareas.forEach(function (t) {
+      var o = document.createElement('option');
+      o.value = t.id; o.textContent = t.titulo;
+      selR.appendChild(o);
+    });
+    if (antesR) selR.value = antesR;
+  }
 
   var f = $('bFecha');
   if (f && !f.value) {
@@ -925,7 +1093,13 @@ function pintarBitacora() {
     meta.className = 't-meta';
     var d = new Date(b.fecha);
     var f2 = isNaN(d) ? b.fecha : (String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear());
-    meta.textContent = f2 + '  ·  la tomó: ' + (b.toma || '-');
+    var relT = '';
+    if (b.ref) {
+      var tt = null;
+      est.tareas.forEach(function (x) { if (String(x.id) === String(b.ref)) tt = x; });
+      relT = '  ·  tarea: ' + (tt ? tt.titulo : '(borrada)');
+    }
+    meta.textContent = f2 + '  ·  la tomó: ' + (b.toma || '-') + relT;
     art.appendChild(meta);
     var txt = document.createElement('div');
     txt.className = 't-obj';
@@ -939,9 +1113,10 @@ function crearBitacora() {
   var decision = $('bDecision').value.trim();
   if (!decision) { aviso('Falta la decisión'); return; }
   var fecha = $('bFecha').value ? new Date($('bFecha').value + 'T12:00:00').toISOString() : '';
-  apiPost({ action: 'bit_new', decision: decision, toma: $('bToma').value || est.nombre || 'Freddy', fecha: fecha })
+  var refBit = $('bRef') ? $('bRef').value : '';
+  apiPost({ action: 'bit_new', decision: decision, toma: $('bToma').value || est.nombre || 'Freddy', fecha: fecha, ref: refBit })
     .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
-    .then(function () { $('bDecision').value = ''; return refrescar(); })
+    .then(function () { $('bDecision').value = ''; if ($('bRef')) $('bRef').value = ''; return refrescar(); })
     .then(function () { aviso('Guardado en bitácora'); })
     .catch(function () { aviso('No se pudo guardar'); });
 }
@@ -994,6 +1169,21 @@ function pintarEjemplos() {
     'CAMBIAR ESTATUS DE PROYECTO:\n' +
     'curl -s -X POST "' + u + '" -H "Content-Type: text/plain" \\\n' +
     '  -d \'{"k":"CLAVE","action":"project_status","id":"ID-PROYECTO","estatus":"en curso"}\'\n\n' +
+    'EDITAR TAREA (manda solo los campos que cambian):\n' +
+    'curl -s -X POST "' + u + '" -H "Content-Type: text/plain" \\\n' +
+    '  -d \'{"k":"CLAVE","action":"task_edit","id":"ID-TAREA","titulo":"Nuevo titulo","objetivo":"Nuevo objetivo","proyecto":"Sitio","estatus":"en curso","asignado":"Muse"}\'\n\n' +
+    'BORRAR TAREA (no se puede deshacer):\n' +
+    'curl -s -X POST "' + u + '" -H "Content-Type: text/plain" \\\n' +
+    '  -d \'{"k":"CLAVE","action":"task_del","id":"ID-TAREA"}\'\n\n' +
+    'EDITAR PROYECTO:\n' +
+    'curl -s -X POST "' + u + '" -H "Content-Type: text/plain" \\\n' +
+    '  -d \'{"k":"CLAVE","action":"project_edit","id":"ID-PROYECTO","nombre":"Sitio","objetivo":"Terminar somosfarr.com","estatus":"en curso"}\'\n\n' +
+    'BORRAR PROYECTO (las tareas quedan sin proyecto):\n' +
+    'curl -s -X POST "' + u + '" -H "Content-Type: text/plain" \\\n' +
+    '  -d \'{"k":"CLAVE","action":"project_del","id":"ID-PROYECTO"}\'\n\n' +
+    'BITACORA LIGADA A UNA TAREA (ref opcional):\n' +
+    'curl -s -X POST "' + u + '" -H "Content-Type: text/plain" \\\n' +
+    '  -d \'{"k":"CLAVE","action":"bit_new","decision":"Se aprobo el cambio","toma":"Freddy","ref":"ID-TAREA"}\'\n\n' +
     'Nombres validos: Freddy, Instinct, Muse, Cue.';
 }
 
@@ -1149,6 +1339,258 @@ function comentar(t, texto) {
     .then(function () { return new Promise(function (r) { setTimeout(r, 700); }); })
     .then(refrescar)
     .catch(function () { aviso('No se pudo comentar'); });
+}
+
+/* ---------- carpetas: editar y borrar ---------- */
+
+function guardarTarea(id, campos) {
+  apiPost({
+    action: 'task_edit', id: id, titulo: campos.titulo, objetivo: campos.objetivo,
+    proyecto: campos.proyecto, estatus: campos.estatus, asignado: campos.asignado
+  })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
+    .then(function () { est.editT[id] = false; return refrescar(); })
+    .then(function () { aviso('Tarea actualizada'); })
+    .catch(function () { aviso('No se pudo guardar'); });
+}
+
+function borrarTareaDef(id, titulo) {
+  apiPost({ action: 'task_del', id: id })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
+    .then(function () { est.borrarT[id] = false; est.abiertaT[id] = false; return refrescar(); })
+    .then(function () { aviso('Tarea borrada: ' + titulo); })
+    .catch(function () { aviso('No se pudo borrar'); });
+}
+
+function guardarProyecto(id, nombreViejo, campos) {
+  apiPost({ action: 'project_edit', id: id, nombre: campos.nombre, objetivo: campos.objetivo, estatus: campos.estatus })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
+    .then(function () {
+      est.editP[id] = false;
+      if (nombreViejo !== campos.nombre) {
+        est.abierto[campos.nombre] = est.abierto[nombreViejo];
+        delete est.abierto[nombreViejo];
+      }
+      return refrescar();
+    })
+    .then(function () { aviso('Proyecto actualizado'); })
+    .catch(function () { aviso('No se pudo guardar'); });
+}
+
+function borrarProyectoDef(id, nombre) {
+  apiPost({ action: 'project_del', id: id })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
+    .then(function () { est.borrarP[id] = false; delete est.abierto[nombre]; return refrescar(); })
+    .then(function () { aviso('Proyecto borrado: ' + nombre); })
+    .catch(function () { aviso('No se pudo borrar'); });
+}
+
+function formEditarTarea(t) {
+  var caja = document.createElement('div');
+  caja.className = 'editar';
+
+  var l1 = document.createElement('label');
+  l1.textContent = 'T\u00edtulo';
+  caja.appendChild(l1);
+  var iTit = document.createElement('input');
+  iTit.type = 'text';
+  iTit.value = t.titulo || '';
+  caja.appendChild(iTit);
+
+  var l2 = document.createElement('label');
+  l2.textContent = 'Descripci\u00f3n / objetivo';
+  caja.appendChild(l2);
+  var iObj = document.createElement('textarea');
+  iObj.rows = 3;
+  iObj.value = t.objetivo || '';
+  caja.appendChild(iObj);
+
+  var fila = document.createElement('div');
+  fila.className = 'fila';
+
+  var c1 = document.createElement('div');
+  var l3 = document.createElement('label');
+  l3.textContent = 'Proyecto';
+  c1.appendChild(l3);
+  var iPro = document.createElement('input');
+  iPro.type = 'text';
+  iPro.value = t.proyecto || '';
+  iPro.setAttribute('list', 'proyectosDatalist');
+  c1.appendChild(iPro);
+  fila.appendChild(c1);
+
+  var c2 = document.createElement('div');
+  var l4 = document.createElement('label');
+  l4.textContent = 'Estatus';
+  c2.appendChild(l4);
+  var sEst = document.createElement('select');
+  ESTATUS.forEach(function (s) {
+    var o = document.createElement('option');
+    o.value = s; o.textContent = s;
+    sEst.appendChild(o);
+  });
+  sEst.value = t.estatus;
+  c2.appendChild(sEst);
+  fila.appendChild(c2);
+  caja.appendChild(fila);
+
+  var l5 = document.createElement('label');
+  l5.textContent = 'Asignada a';
+  caja.appendChild(l5);
+  var sAs = document.createElement('select');
+  var o0 = document.createElement('option');
+  o0.value = ''; o0.textContent = 'nadie';
+  sAs.appendChild(o0);
+  NOMBRES.forEach(function (p) {
+    var o = document.createElement('option');
+    o.value = p.n; o.textContent = p.n;
+    sAs.appendChild(o);
+  });
+  sAs.value = t.asignado || '';
+  caja.appendChild(sAs);
+
+  var acc = document.createElement('div');
+  acc.className = 't-acc';
+  var bG = document.createElement('button');
+  bG.type = 'button';
+  bG.className = 'tomar';
+  bG.textContent = 'Guardar cambios';
+  bG.onclick = function () {
+    var titulo = iTit.value.trim();
+    if (!titulo) { aviso('Falta el t\u00edtulo'); return; }
+    bG.disabled = true;
+    guardarTarea(t.id, {
+      titulo: titulo,
+      objetivo: iObj.value.trim(),
+      proyecto: iPro.value.trim(),
+      estatus: sEst.value,
+      asignado: sAs.value
+    });
+  };
+  acc.appendChild(bG);
+
+  var bC = document.createElement('button');
+  bC.type = 'button';
+  bC.className = 'pill';
+  bC.textContent = 'Cancelar';
+  bC.onclick = function () { est.editT[t.id] = false; pintarTareas(); };
+  acc.appendChild(bC);
+  caja.appendChild(acc);
+
+  return caja;
+}
+
+function confirmarBorrarTarea(t) {
+  var caja = document.createElement('div');
+  caja.className = 'conf';
+  var txt = document.createElement('div');
+  txt.className = 'txt';
+  txt.textContent = '\u00bfBorrar la tarea \u00ab' + t.titulo + '\u00bb? Se borra tambi\u00e9n su discusi\u00f3n y no se puede deshacer.';
+  caja.appendChild(txt);
+
+  var acc = document.createElement('div');
+  acc.className = 't-acc';
+  var bSi = document.createElement('button');
+  bSi.type = 'button';
+  bSi.className = 'pill peligro act';
+  bSi.textContent = 'S\u00ed, borrar';
+  bSi.onclick = function () { bSi.disabled = true; borrarTareaDef(t.id, t.titulo); };
+  acc.appendChild(bSi);
+
+  var bNo = document.createElement('button');
+  bNo.type = 'button';
+  bNo.className = 'pill';
+  bNo.textContent = 'No, dejarla';
+  bNo.onclick = function () { est.borrarT[t.id] = false; pintarTareas(); };
+  acc.appendChild(bNo);
+  caja.appendChild(acc);
+
+  return caja;
+}
+
+function formEditarProyecto(p) {
+  var caja = document.createElement('div');
+  caja.className = 'editar';
+
+  var l1 = document.createElement('label');
+  l1.textContent = 'Nombre del proyecto';
+  caja.appendChild(l1);
+  var iNom = document.createElement('input');
+  iNom.type = 'text';
+  iNom.value = p.nombre || '';
+  caja.appendChild(iNom);
+
+  var l2 = document.createElement('label');
+  l2.textContent = 'Objetivo';
+  caja.appendChild(l2);
+  var iObj = document.createElement('textarea');
+  iObj.rows = 3;
+  iObj.value = p.objetivo || '';
+  caja.appendChild(iObj);
+
+  var l3 = document.createElement('label');
+  l3.textContent = 'Estatus';
+  caja.appendChild(l3);
+  var sEst = document.createElement('select');
+  ESTATUS.forEach(function (s) {
+    var o = document.createElement('option');
+    o.value = s; o.textContent = s;
+    sEst.appendChild(o);
+  });
+  sEst.value = p.estatus;
+  caja.appendChild(sEst);
+
+  var acc = document.createElement('div');
+  acc.className = 't-acc';
+  var bG = document.createElement('button');
+  bG.type = 'button';
+  bG.className = 'tomar';
+  bG.textContent = 'Guardar cambios';
+  bG.onclick = function () {
+    var nombre = iNom.value.trim();
+    if (!nombre) { aviso('Falta el nombre'); return; }
+    bG.disabled = true;
+    guardarProyecto(p.id, p.nombre, { nombre: nombre, objetivo: iObj.value.trim(), estatus: sEst.value });
+  };
+  acc.appendChild(bG);
+
+  var bC = document.createElement('button');
+  bC.type = 'button';
+  bC.className = 'pill';
+  bC.textContent = 'Cancelar';
+  bC.onclick = function () { est.editP[p.id] = false; pintarProyectos(); };
+  acc.appendChild(bC);
+  caja.appendChild(acc);
+
+  return caja;
+}
+
+function confirmarBorrarProyecto(p) {
+  var caja = document.createElement('div');
+  caja.className = 'conf';
+  var txt = document.createElement('div');
+  txt.className = 'txt';
+  txt.textContent = '\u00bfBorrar el proyecto \u00ab' + p.nombre + '\u00bb? Las tareas no se borran: quedan sin proyecto.';
+  caja.appendChild(txt);
+
+  var acc = document.createElement('div');
+  acc.className = 't-acc';
+  var bSi = document.createElement('button');
+  bSi.type = 'button';
+  bSi.className = 'pill peligro act';
+  bSi.textContent = 'S\u00ed, borrar';
+  bSi.onclick = function () { bSi.disabled = true; borrarProyectoDef(p.id, p.nombre); };
+  acc.appendChild(bSi);
+
+  var bNo = document.createElement('button');
+  bNo.type = 'button';
+  bNo.className = 'pill';
+  bNo.textContent = 'No, dejarlo';
+  bNo.onclick = function () { est.borrarP[p.id] = false; pintarProyectos(); };
+  acc.appendChild(bNo);
+  caja.appendChild(acc);
+
+  return caja;
 }
 
 function ponerEstatusProyecto(p, s) {
