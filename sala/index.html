@@ -237,6 +237,8 @@
       </div>
       <label for="tObjetivo">Objetivo</label>
       <textarea id="tObjetivo" rows="2" placeholder="Para que es"></textarea>
+      <label for="tRevisar">Cuando revisar (opcional)</label>
+      <input id="tRevisar" placeholder="Ejemplo: lunes 9am, o cada viernes">
       <div class="fila" style="margin-top:10px">
         <div><button id="btnCrearTarea" class="tomar" style="width:100%">Crear tarea</button></div>
       </div>
@@ -321,7 +323,7 @@
    ======================================================================= */
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
-var VERSION = 'v15';
+var VERSION = 'v16';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -938,6 +940,19 @@ function pintarTareas() {
   lista.forEach(function (t) { cont.appendChild(tarjetaTarea(t)); });
 }
 
+function reportarTarea(t, hecho) {
+  if (!est.nombre) { aviso('Elige tu nombre arriba'); return; }
+  var nota = '';
+  if (!hecho) {
+    nota = prompt('Que falta (en una linea)', '') || '';
+  }
+  apiPost({ action: 'task_report', id: t.id, name: est.nombre, hecho: hecho, nota: nota })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 700); }); })
+    .then(refrescar)
+    .then(function () { aviso(hecho ? 'Anotado: ya lo hiciste' : 'Anotado: falta'); })
+    .catch(function () { aviso('No se pudo anotar'); });
+}
+
 function alternarTarea(id) {
   est.abiertaT[id] = !est.abiertaT[id];
   if (est.abiertaT[id]) est.disc[id] = true;
@@ -993,6 +1008,43 @@ function tarjetaTarea(t) {
     art.appendChild(obj);
   }
 
+  if (t.revisar) {
+    var linRev = document.createElement('div');
+    linRev.className = 't-meta';
+    linRev.textContent = 'Revisar: ' + t.revisar;
+    art.appendChild(linRev);
+  }
+
+  var reps = t.reportes || [];
+  if (reps.length) {
+    var ult = reps[reps.length - 1];
+    var linRep = document.createElement('div');
+    linRep.className = 't-meta';
+    linRep.textContent = (ult.hecho ? 'Ya lo hizo ' : 'No lo hizo ') + ult.name +
+      ' (' + horaCorta(ult.ts) + ')' + (ult.nota ? ': ' + ult.nota : '');
+    art.appendChild(linRep);
+  }
+
+  var ents = t.entregables || [];
+  if (ents.length) {
+    var filaEnt = document.createElement('div');
+    filaEnt.className = 't-acc';
+    var lblEnt = document.createElement('span');
+    lblEnt.className = 'lbl';
+    lblEnt.textContent = 'Entregables:';
+    filaEnt.appendChild(lblEnt);
+    ents.forEach(function (e) {
+      var a = document.createElement('a');
+      a.className = 'pill';
+      a.href = e.u || '#';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = e.t || 'abrir';
+      filaEnt.appendChild(a);
+    });
+    art.appendChild(filaEnt);
+  }
+
   var acc = document.createElement('div');
   acc.className = 't-acc';
 
@@ -1035,6 +1087,36 @@ function tarjetaTarea(t) {
     b.onclick = function () { ponerEstatusTarea(t, s2); };
     acc.appendChild(b);
   });
+
+  if (abierta) {
+    var bRev = document.createElement('button');
+    bRev.type = 'button';
+    bRev.className = 'pill';
+    bRev.textContent = t.revisar ? 'Cambiar cuando revisar' : 'Poner cuando revisar';
+    bRev.onclick = function () {
+      var r = prompt('Cuando revisar esta tarea', t.revisar || '');
+      if (r === null) return;
+      apiPost({ action: 'task_review', id: t.id, revisar: r })
+        .then(function () { return new Promise(function (x) { setTimeout(x, 600); }); })
+        .then(refrescar)
+        .catch(function () { aviso('No se pudo guardar'); });
+    };
+    acc.appendChild(bRev);
+
+    var bHecho = document.createElement('button');
+    bHecho.type = 'button';
+    bHecho.className = 'pill';
+    bHecho.textContent = 'Ya lo hice';
+    bHecho.onclick = function () { reportarTarea(t, true); };
+    acc.appendChild(bHecho);
+
+    var bFalta = document.createElement('button');
+    bFalta.type = 'button';
+    bFalta.className = 'pill';
+    bFalta.textContent = 'No lo hice';
+    bFalta.onclick = function () { reportarTarea(t, false); };
+    acc.appendChild(bFalta);
+  }
 
   art.appendChild(acc);
 
@@ -1850,13 +1932,15 @@ function crearTarea() {
     titulo: titulo,
     pide: $('tPide').value || est.nombre || 'Freddy',
     proyecto: $('tProyecto').value.trim(),
-    objetivo: $('tObjetivo').value.trim()
+    objetivo: $('tObjetivo').value.trim(),
+    revisar: ($('tRevisar') ? $('tRevisar').value.trim() : '')
   };
   apiPost(payload)
     .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
     .then(function () {
       $('tTitulo').value = '';
       $('tObjetivo').value = '';
+      if ($('tRevisar')) $('tRevisar').value = '';
       return refrescar();
     })
     .then(function () { aviso('Tarea creada'); })
