@@ -323,7 +323,7 @@
    ======================================================================= */
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
-var VERSION = 'v16';
+var VERSION = 'v17';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -1369,10 +1369,30 @@ function pintarProyectos() {
       art.appendChild(obj);
     }
 
+    var totalT = (p.abiertas || 0) + (p.hechas || 0);
+    var pct = totalT ? Math.round(((p.hechas || 0) / totalT) * 100) : 0;
     var cuenta = document.createElement('div');
     cuenta.className = 't-meta';
-    cuenta.textContent = (p.abiertas || 0) + ' tareas abiertas \u00b7 ' + (p.hechas || 0) + ' hechas';
+    cuenta.textContent = 'Avance: ' + pct + '%  \u00b7  ' + (p.hechas || 0) + ' hechas de ' + totalT +
+      '  \u00b7  ' + (p.abiertas || 0) + ' abiertas';
     art.appendChild(cuenta);
+
+    if (p.dueno || p.aprobaciones || p.instrucciones) {
+      var aut = document.createElement('div');
+      aut.className = 't-meta';
+      var partesAut = [];
+      if (p.dueno) partesAut.push('Ideas: ' + p.dueno);
+      if (p.aprobaciones) partesAut.push('Antes de hacer: ' + p.aprobaciones + ' aprobaciones de otros');
+      else partesAut.push('Autonomia: puede hacer sin pedir permiso');
+      aut.textContent = partesAut.join('  \u00b7  ');
+      art.appendChild(aut);
+      if (p.instrucciones) {
+        var ins = document.createElement('div');
+        ins.className = 't-obj' + (abierto ? '' : ' corto');
+        ins.textContent = 'Instrucciones: ' + p.instrucciones;
+        art.appendChild(ins);
+      }
+    }
 
     var acc = document.createElement('div');
     acc.className = 't-acc';
@@ -1385,6 +1405,13 @@ function pintarProyectos() {
     bVer.textContent = (abierto ? 'Ocultar tareas' : 'Ver tareas (' + dentro.length + ')');
     bVer.onclick = alternar;
     acc.appendChild(bVer);
+
+    var bMural = document.createElement('button');
+    bMural.type = 'button';
+    bMural.className = 'pill';
+    bMural.textContent = 'Pendientes en el mural';
+    bMural.onclick = function () { irAMuralDe(p.nombre); };
+    acc.appendChild(bMural);
 
     var lbl = document.createElement('span');
     lbl.className = 'lbl';
@@ -1414,8 +1441,11 @@ function pintarProyectos() {
         f.className = 'f';
         f.style.cursor = 'pointer';
         var rr = resultadoVoto(t);
+        var ultRep = (t.reportes && t.reportes.length) ? t.reportes[t.reportes.length - 1] : null;
         f.innerHTML = '<b>' + escapar(t.titulo) + '</b>' +
           '<span class="est">' + escapar(t.estatus) + ' \u00b7 tiene: ' + escapar(t.asignado || t.toma || 'nadie') + '</span>' +
+          (t.revisar ? '<span class="est">\u00b7 revisar: ' + escapar(t.revisar) + '</span>' : '') +
+          (ultRep ? '<span class="est">\u00b7 ' + (ultRep.hecho ? 'ya lo hizo ' : 'no lo hizo ') + escapar(ultRep.name) + '</span>' : '') +
           '<span class="res ' + rr.cls + '">' + rr.txt + '</span>' +
           (t.msg ? '<span class="est">\u00b7 votacion ligada</span>' : '');
         f.onclick = function () { abrirTarea(t.id); };
