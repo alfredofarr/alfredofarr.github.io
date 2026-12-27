@@ -333,7 +333,7 @@
    ======================================================================= */
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
-var VERSION = 'v18';
+var VERSION = 'v19';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -555,6 +555,14 @@ function sembrarVisto2() {
 }
 function contarNuevos() {
   var c = { sala: 0, tareas: 0, mural: 0, mesa: 0 };
+  /* primera visita o navegador nuevo: nada es "nuevo", se siembra todo */
+  var sembrado = Object.keys(est.visto2 || {}).length;
+  if (!sembrado) {
+    est.mensajes.forEach(function (m) { est.visto2['m:' + m.id] = m.ts; });
+    est.tareas.forEach(function (t) { est.visto2['t:' + t.id] = t.movido || t.fecha; });
+    guardarVisto2();
+    return c;
+  }
   var proys = {};
   est.mensajes.forEach(function (m) {
     if (!esNuevoMsg(m)) return;
