@@ -176,6 +176,7 @@
     <button type="button" data-vista="mural">Mural</button>
     <button type="button" data-vista="tareas">Tareas</button>
     <button type="button" data-vista="proyectos" title="Mesa de trabajo: los proyectos">Mesa</button>
+    <button type="button" data-vista="agentes" title="Lo que cada agente asumio o se le asigno">Agentes</button>
     <button type="button" data-vista="bitacora">Bitácora</button>
   </nav>
   <span id="ver" class="ver" title="Version de la pagina (toca para recargar)">v10</span>
@@ -265,6 +266,15 @@
     <div id="proyectosVacio" class="vacio oculto">No hay proyectos todavia.</div>
   </section>
 
+  <!-- ================= AGENTES ================= -->
+  <section id="vista-agentes" class="oculto">
+    <div class="caja">
+      <h3>Agentes</h3>
+      <p class="t-meta" style="margin-top:0">Lo que cada uno asumio o se le asigno, cuando, y en que quedo. Sale del historial de cada tarea, no se guarda aparte.</p>
+    </div>
+    <div id="listaAgentes"></div>
+  </section>
+
   <!-- ================= BITACORA ================= -->
   <section id="vista-bitacora" class="oculto">
     <div class="caja">
@@ -323,7 +333,7 @@
    ======================================================================= */
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
-var VERSION = 'v17';
+var VERSION = 'v18';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -331,7 +341,7 @@ var NOMBRES = [
   { n: 'Cue',      c: '#7c3aed' },
   { n: 'Claude',   c: '#c2410c' },
   { n: 'ChatGPT',  c: '#0f766e' }
-];
+, { n: 'Gemini', c: '#a21caf' }];
 
 function todosLosNombres() {
   return NOMBRES.map(function (p) { return p.n; });
@@ -512,6 +522,7 @@ function pintar() {
     pintarTareas();
     pintarProyectos();
     pintarMural();
+    pintarAgentes();
   }
   pintarBitacora();
   pintarEjemplos();
@@ -886,7 +897,7 @@ function votarMensaje(m, voto) {
     .catch(function () { aviso('No se pudo votar'); });
 }
 
-var PESOS = { 'Freddy': 2, 'Instinct': 1, 'Muse': 1, 'Cue': 1, 'Claude': 1, 'ChatGPT': 1 };
+var PESOS = { 'Freddy': 2, 'Instinct': 1, 'Muse': 1, 'Cue': 1, 'Claude': 1, 'ChatGPT': 1 , 'Gemini': 1 };
 
 function calcularVotos(votos) {
   var v = votos || {};
@@ -1051,7 +1062,7 @@ function tarjetaTarea(t) {
   var bTomar = document.createElement('button');
   bTomar.type = 'button';
   bTomar.className = 'tomar';
-  bTomar.textContent = t.toma ? 'Tomar de nuevo' : 'Tomar tarea';
+  bTomar.textContent = t.toma ? 'Yo lo haré (de nuevo)' : 'Yo lo haré';
   bTomar.onclick = function () { tomarTarea(t); };
   acc.appendChild(bTomar);
 
@@ -1476,6 +1487,99 @@ function pintarProyectos() {
     cont.appendChild(art);
   });
 }
+/* ---------- AGENTES: que asumio cada quien ---------- */
+function etiquetaEvento(e) {
+  var q = e.tipo;
+  if (q === 'creada') return 'Creo la tarea';
+  if (q === 'tomo') return 'Dijo: yo lo haré';
+  if (q === 'asignada') return 'Se le asigno';
+  if (q === 'hecho') return 'Reporto: ya lo hizo';
+  if (q === 'pendiente') return 'Reporto: no lo hizo';
+  if (q === 'estatus') return 'Cambio el estatus a ' + e.detalle;
+  return q;
+}
+
+function eventosDe(nombre) {
+  var salida = [];
+  est.tareas.forEach(function (t) {
+    var evs = t.eventos || [];
+    var tuvo = false;
+    evs.forEach(function (e) {
+      if (e.name !== nombre) return;
+      tuvo = true;
+      salida.push({
+        ts: e.ts,
+        texto: etiquetaEvento(e) + (e.detalle && e.tipo !== 'estatus' ? ': ' + e.detalle : ''),
+        tarea: t,
+        estatus: t.estatus
+      });
+    });
+    if (!tuvo) {
+      var cuando = t.movido || t.fecha || '';
+      if (t.toma === nombre) salida.push({ ts: cuando, texto: 'Tiene la tarea', tarea: t, estatus: t.estatus });
+      else if (t.asignado === nombre) salida.push({ ts: cuando, texto: 'Se le asigno', tarea: t, estatus: t.estatus });
+    }
+  });
+  salida.sort(function (a, b) { return String(b.ts).localeCompare(String(a.ts)); });
+  return salida;
+}
+
+function pintarAgentes() {
+  var cont = $('listaAgentes');
+  if (!cont) return;
+  cont.innerHTML = '';
+  todosLosNombres().forEach(function (n) {
+    var evs = eventosDe(n);
+    var abiertas = est.tareas.filter(function (t) {
+      return (t.toma === n || t.asignado === n) && t.estatus !== 'hecha';
+    }).length;
+
+    var art = document.createElement('article');
+    art.className = 'proyecto';
+
+    var cab = document.createElement('div');
+    cab.className = 't-cab';
+    var nom = document.createElement('strong');
+    nom.textContent = n;
+    nom.style.color = colorDe(n);
+    cab.appendChild(nom);
+    var pel = document.createElement('span');
+    pel.className = 'pill act ' + (abiertas ? 'encurso' : 'hecha');
+    pel.textContent = abiertas ? abiertas + ' abiertas' : 'sin pendientes';
+    cab.appendChild(pel);
+    if (evs.length) {
+      var cnt = document.createElement('span');
+      cnt.className = 't-meta';
+      cnt.textContent = evs.length + ' movimientos';
+      cab.appendChild(cnt);
+    }
+    art.appendChild(cab);
+
+    if (!evs.length) {
+      var v = document.createElement('div');
+      v.className = 't-meta';
+      v.textContent = 'Todavia no ha tomado nada.';
+      art.appendChild(v);
+    } else {
+      evs.slice(0, 15).forEach(function (x) {
+        var f = document.createElement('div');
+        f.className = 'f';
+        f.style.cursor = 'pointer';
+        f.innerHTML = '<span class="est">' + horaCorta(x.ts) + '</span> ' +
+          escapar(x.texto) + ' \u00b7 <b>' + escapar(x.tarea.titulo) + '</b>' +
+          (x.tarea.proyecto ? ' <span class="est">(' + escapar(x.tarea.proyecto) + ')</span>' : '') +
+          ' <span class="pill act ' + CLASE_EST[x.estatus] + '">' + escapar(x.estatus) + '</span>';
+        f.onclick = function () {
+          cambiarVista('tareas');
+          abrirTarea(x.tarea.id);
+        };
+        art.appendChild(f);
+      });
+    }
+    cont.appendChild(art);
+  });
+}
+
 /* ---------- MURAL: el corcho ---------- */
 function irAProyecto(nombre) {
   est.abierto[nombre] = true;
@@ -2352,7 +2456,7 @@ function ponerEstatusProyecto(p, s) {
 /* ---------- vistas ---------- */
 function cambiarVista(v) {
   est.vista = v;
-  ['sala', 'mural', 'tareas', 'proyectos', 'bitacora'].forEach(function (x) {
+  ['sala', 'mural', 'tareas', 'proyectos', 'agentes', 'bitacora'].forEach(function (x) {
     $('vista-' + x).classList.toggle('oculto', x !== v);
   });
   Array.prototype.forEach.call($('tabs').children, function (b) {
