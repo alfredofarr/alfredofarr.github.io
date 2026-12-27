@@ -321,7 +321,7 @@
    ======================================================================= */
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
-var VERSION = 'v13';
+var VERSION = 'v14';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -2291,6 +2291,7 @@ function arrancarSondeo() {
   pararSondeo();
   est.timer = setInterval(function () {
     if (document.hidden) return;
+    if (document.querySelector('.form-vot')) return;
     refrescar().catch(function () {});
   }, SONDEO_MS);
 }
