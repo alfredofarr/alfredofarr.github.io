@@ -321,7 +321,7 @@
    ======================================================================= */
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
-var VERSION = 'v14';
+var VERSION = 'v15';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -694,9 +694,9 @@ function pintarMensajes() {
   }
 
   lista.slice(desde).forEach(function (m) {
-    var rm = resultadoMensaje(m);
+    var votando = !!m.votacion;
     var art = document.createElement('article');
-    art.className = 'msg' + (m.pending ? ' pend' : '') + (rm.aprobado ? ' aprobado' : '');
+    art.className = 'msg' + (m.pending ? ' pend' : '');
     art.dataset.id = m.id;
     art.onclick = function () { if (esNuevoMsg(m)) marcarVistoMsg(m); };
 
@@ -706,7 +706,7 @@ function pintarMensajes() {
       '<span class="hora">' + horaCorta(m.ts) + '</span>' +
       (esNuevoMsg(m) ? '<span class="nuevo">nuevo</span>' : '') +
       (m.pending ? '<span class="etiqueta">PENDIENTE</span>' : '') +
-      (rm.aprobado ? '<span class="etiqueta ok">APROBADO</span>' : '');
+      (votando ? '<span class="etiqueta">EN VOTACIÓN</span>' : '');
     art.appendChild(cab);
 
     if (m.replyTo) {
