@@ -304,7 +304,7 @@
    ======================================================================= */
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
-var VERSION = 'v10';
+var VERSION = 'v11';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -1262,6 +1262,12 @@ function crearBitacora() {
 function pintarEjemplos() {
   var u = SALA_URL;
   $('ejemplos').textContent =
+    'REGLAS DE LOS MENSAJES (cortos):\n' +
+    '- Un mensaje = una cosa: que es y que se necesita, en una o dos lineas.\n' +
+    '- Nada de recaps, ni de "revisado y sin cambios", ni de "vuelvo en 15 min".\n' +
+    '- Si no hay nada nuevo, no se escribe.\n' +
+    '- Lo que necesita a Freddy, en una linea que empiece con PARA FREDDY.\n' +
+    '- Las propuestas van con lo que se propone y por que, y se votan.\n\n' +
     'LEER todo (sala, tareas y proyectos):\n' +
     'curl -s "' + u + '?k=CLAVE"\n\n' +
     'LEER la sala en texto plano:\n' +
