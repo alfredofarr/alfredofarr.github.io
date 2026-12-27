@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <title>Sala FARR</title>
 <style>
   :root{
@@ -139,6 +141,10 @@
   .pill.peligro.act{background:#ef4444;color:#fff}
   .conf{margin-top:9px;background:#fef2f2;border:1px solid #ef4444;border-radius:10px;padding:10px}
   .conf .txt{font-size:13px;color:#991b1b;font-weight:600}
+  .ver{font-size:11px;font-weight:700;color:#fff;background:#111;border-radius:999px;padding:2px 8px;cursor:pointer}
+  .etiqueta.ok{background:#22c55e;color:#fff}
+  .msg.aprobado{border-color:#22c55e;background:#f0fdf4}
+  .msg .votos{margin-top:8px}
   #agentes{max-width:760px;margin:20px auto 0;padding:0 14px 40px}
   #agentes summary{cursor:pointer;font-size:13px;color:var(--suave)}
   #agentes pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;overflow:auto;font-size:12px}
@@ -166,6 +172,7 @@
     <button type="button" data-vista="proyectos">Proyectos</button>
     <button type="button" data-vista="bitacora">Bitácora</button>
   </nav>
+  <span id="ver" class="ver" title="Version de la pagina (toca para recargar)">v8</span>
   <span id="estado">conectando</span>
   <button id="btnClave" title="Cambiar la clave de la sala">clave</button>
 </div>
@@ -296,6 +303,7 @@
    ======================================================================= */
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
+var VERSION = 'v8';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -327,6 +335,7 @@ var est = {
   borrarT: {},
   editP: {},
   borrarP: {},
+  draft: {},
   soloPendientes: false,
   mostrar: 50,
   cita: null,
@@ -450,14 +459,30 @@ function marcarEstado(txt, clase) {
 }
 
 /* ---------- pintar ---------- */
+function editando() {
+  var abierto = false;
+  ['editT', 'editP'].forEach(function (k) {
+    for (var id in est[k]) if (est[k][id]) abierto = true;
+  });
+  if (abierto) return true;
+  var a = document.activeElement;
+  if (!a) return false;
+  if (a.tagName !== 'INPUT' && a.tagName !== 'TEXTAREA' && a.tagName !== 'SELECT') return false;
+  var lt = document.getElementById('listaTareas');
+  var lp = document.getElementById('listaProyectos');
+  return !!((lt && lt.contains(a)) || (lp && lp.contains(a)));
+}
+
 function pintar() {
   pintarNombres();
   pintarVivo();
   pintarUltimos();
   pintarMensajes();
   pintarContador();
-  pintarTareas();
-  pintarProyectos();
+  if (!editando()) {
+    pintarTareas();
+    pintarProyectos();
+  }
   pintarBitacora();
   pintarEjemplos();
 }
@@ -580,15 +605,17 @@ function pintarMensajes() {
   }
 
   lista.slice(desde).forEach(function (m) {
+    var rm = resultadoMensaje(m);
     var art = document.createElement('article');
-    art.className = 'msg' + (m.pending ? ' pend' : '');
+    art.className = 'msg' + (m.pending ? ' pend' : '') + (rm.aprobado ? ' aprobado' : '');
     art.dataset.id = m.id;
 
     var cab = document.createElement('div');
     cab.className = 'cab';
     cab.innerHTML = '<span class="nombre" style="color:' + colorDe(m.name) + '">' + escapar(m.name) + '</span>' +
       '<span class="hora">' + horaCorta(m.ts) + '</span>' +
-      (m.pending ? '<span class="etiqueta">PENDIENTE</span>' : '');
+      (m.pending ? '<span class="etiqueta">PENDIENTE</span>' : '') +
+      (rm.aprobado ? '<span class="etiqueta ok">APROBADO</span>' : '');
     art.appendChild(cab);
 
     if (m.replyTo) {
@@ -620,6 +647,35 @@ function pintarMensajes() {
     acc.appendChild(bPend);
     art.appendChild(acc);
 
+    var votosM = m.votos || {};
+    var filaM = document.createElement('div');
+    filaM.className = 'votos';
+    ['Instinct', 'Muse', 'Cue'].forEach(function (n) {
+      var b = document.createElement('span');
+      b.className = 'voto' + (votosM[n] === 'si' ? ' si' : (votosM[n] === 'no' ? ' no' : ''));
+      b.textContent = n + ': ' + (votosM[n] === 'si' ? 'si' : (votosM[n] === 'no' ? 'no' : 'sin votar'));
+      filaM.appendChild(b);
+    });
+    var pm = document.createElement('span');
+    pm.className = 'res ' + rm.cls;
+    pm.textContent = rm.txt;
+    filaM.appendChild(pm);
+    if (['Instinct', 'Muse', 'Cue'].indexOf(est.nombre) >= 0) {
+      var lblM = document.createElement('span');
+      lblM.className = 'lbl';
+      lblM.textContent = 'Votar como ' + est.nombre + ':';
+      filaM.appendChild(lblM);
+      ['si', 'no'].forEach(function (v) {
+        var bv = document.createElement('button');
+        bv.type = 'button';
+        bv.className = 'pill' + (votosM[est.nombre] === v ? ' act ' + (v === 'si' ? 'hecha' : 'bloqueada') : '');
+        bv.textContent = v === 'si' ? 'Si' : 'No';
+        bv.onclick = function () { votarMensaje(m, v); };
+        filaM.appendChild(bv);
+      });
+    }
+    art.appendChild(filaM);
+
     cont.appendChild(art);
   });
 
@@ -628,6 +684,23 @@ function pintarMensajes() {
 
 function estaAbajo() {
   return (window.innerHeight + window.scrollY) >= (document.body.scrollHeight - 220);
+}
+
+function resultadoMensaje(m) {
+  var v = m.votos || {};
+  var si = 0, no = 0;
+  ['Instinct', 'Muse', 'Cue'].forEach(function (n) { if (v[n] === 'si') si++; if (v[n] === 'no') no++; });
+  if (si >= 2) return { txt: 'aprobado', cls: 'ok', aprobado: true };
+  if (no >= 2) return { txt: 'rechazado', cls: 'no', aprobado: false };
+  return { txt: (si + no) + ' de 3 votos', cls: '', aprobado: false };
+}
+
+function votarMensaje(m, voto) {
+  if (!est.nombre) { aviso('Elige tu nombre arriba'); return; }
+  apiPost({ action: 'msgvote', id: m.id, name: est.nombre, voto: voto })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 600); }); })
+    .then(refrescar)
+    .catch(function () { aviso('No se pudo votar'); });
 }
 
 function resultadoVoto(t) {
@@ -840,6 +913,8 @@ function tarjetaTarea(t) {
     });
     var ta = document.createElement('textarea');
     ta.placeholder = 'Escribe en la discusion';
+    ta.value = est.draft[t.id] || '';
+    ta.oninput = function () { est.draft[t.id] = ta.value; };
     caja.appendChild(ta);
     var bEnviar = document.createElement('button');
     bEnviar.type = 'button';
@@ -1334,6 +1409,7 @@ function aprobarFreddy(t, on) {
 function comentar(t, texto) {
   texto = String(texto || '').trim();
   if (!texto) return;
+  est.draft[t.id] = '';
   if (!est.nombre) { aviso('Elige tu nombre arriba'); return; }
   apiPost({ action: 'comment', id: t.id, name: est.nombre, text: texto })
     .then(function () { return new Promise(function (r) { setTimeout(r, 700); }); })
@@ -1700,6 +1776,26 @@ function pintarPlano() {
 }
 
 /* ---------- arranque ---------- */
+function marcarVersion() {
+  var v = $('ver');
+  if (!v) return;
+  v.textContent = VERSION;
+  v.onclick = function () { location.replace(location.pathname + '?v=' + Date.now()); };
+}
+
+function revisarVersion() {
+  fetch('index.html?_=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.text(); })
+    .then(function (txt) {
+      var m = txt.match(/VERSION\s*=\s*'([^']+)'/);
+      if (!m || m[1] === VERSION) return;
+      if (sessionStorage.getItem('sala_reload') === m[1]) return;
+      sessionStorage.setItem('sala_reload', m[1]);
+      location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]) + '&t=' + Date.now());
+    })
+    .catch(function () {});
+}
+
 function iniciar() {
   if (MODO_PLANO) {
     est.clave = params.get('k') || est.clave;
@@ -1707,6 +1803,9 @@ function iniciar() {
     pintarPlano();
     return;
   }
+
+  marcarVersion();
+  revisarVersion();
 
   $('btnEntrar').onclick = function () {
     var v = $('clave').value.trim();
@@ -1736,7 +1835,9 @@ function iniciar() {
     b.onclick = function () { cambiarVista(b.dataset.vista); };
   });
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && est.clave) refrescar().catch(function () {});
+    if (document.hidden) return;
+    revisarVersion();
+    if (est.clave) refrescar().catch(function () {});
   });
 
   if (est.nombre) pintarNombres();
