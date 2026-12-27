@@ -141,6 +141,7 @@
   .pill.peligro.act{background:#ef4444;color:#fff}
   .conf{margin-top:9px;background:#fef2f2;border:1px solid #ef4444;border-radius:10px;padding:10px}
   .conf .txt{font-size:13px;color:#991b1b;font-weight:600}
+  .msg.foco{outline:3px solid #1d4ed8;box-shadow:0 0 0 4px #dbeafe}
   .ver{font-size:11px;font-weight:700;color:#fff;background:#111;border-radius:999px;padding:2px 8px;cursor:pointer}
   .etiqueta.ok{background:#22c55e;color:#fff}
   .msg.aprobado{border-color:#22c55e;background:#f0fdf4}
@@ -172,7 +173,7 @@
     <button type="button" data-vista="proyectos">Proyectos</button>
     <button type="button" data-vista="bitacora">Bitácora</button>
   </nav>
-  <span id="ver" class="ver" title="Version de la pagina (toca para recargar)">v8</span>
+  <span id="ver" class="ver" title="Version de la pagina (toca para recargar)">v9</span>
   <span id="estado">conectando</span>
   <button id="btnClave" title="Cambiar la clave de la sala">clave</button>
 </div>
@@ -303,7 +304,7 @@
    ======================================================================= */
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
-var VERSION = 'v8';
+var VERSION = 'v9';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -650,20 +651,20 @@ function pintarMensajes() {
     var votosM = m.votos || {};
     var filaM = document.createElement('div');
     filaM.className = 'votos';
-    ['Instinct', 'Muse', 'Cue'].forEach(function (n) {
+    ['Freddy', 'Instinct', 'Muse', 'Cue'].forEach(function (n) {
       var b = document.createElement('span');
       b.className = 'voto' + (votosM[n] === 'si' ? ' si' : (votosM[n] === 'no' ? ' no' : ''));
-      b.textContent = n + ': ' + (votosM[n] === 'si' ? 'si' : (votosM[n] === 'no' ? 'no' : 'sin votar'));
+      b.textContent = n + (PESOS[n] > 1 ? ' (doble)' : '') + ': ' + (votosM[n] === 'si' ? 'si' : (votosM[n] === 'no' ? 'no' : 'sin votar'));
       filaM.appendChild(b);
     });
     var pm = document.createElement('span');
     pm.className = 'res ' + rm.cls;
     pm.textContent = rm.txt;
     filaM.appendChild(pm);
-    if (['Instinct', 'Muse', 'Cue'].indexOf(est.nombre) >= 0) {
+    if (NOMBRES.some(function (p) { return p.n === est.nombre; })) {
       var lblM = document.createElement('span');
       lblM.className = 'lbl';
-      lblM.textContent = 'Votar como ' + est.nombre + ':';
+      lblM.textContent = 'Votar como ' + est.nombre + (PESOS[est.nombre] > 1 ? ' (vale 2)' : '') + ':';
       filaM.appendChild(lblM);
       ['si', 'no'].forEach(function (v) {
         var bv = document.createElement('button');
@@ -687,12 +688,10 @@ function estaAbajo() {
 }
 
 function resultadoMensaje(m) {
-  var v = m.votos || {};
-  var si = 0, no = 0;
-  ['Instinct', 'Muse', 'Cue'].forEach(function (n) { if (v[n] === 'si') si++; if (v[n] === 'no') no++; });
-  if (si >= 2) return { txt: 'aprobado', cls: 'ok', aprobado: true };
-  if (no >= 2) return { txt: 'rechazado', cls: 'no', aprobado: false };
-  return { txt: (si + no) + ' de 3 votos', cls: '', aprobado: false };
+  var r = calcularVotos(m.votos);
+  if (r.aprobado) return { txt: 'aprobado ' + r.si + ' de ' + r.total, cls: 'ok', aprobado: true };
+  if (r.rechazado) return { txt: 'rechazado ' + r.no + ' de ' + r.total, cls: 'no', aprobado: false };
+  return { txt: r.si + ' de ' + r.total + ' votos', cls: '', aprobado: false };
 }
 
 function votarMensaje(m, voto) {
@@ -703,14 +702,26 @@ function votarMensaje(m, voto) {
     .catch(function () { aviso('No se pudo votar'); });
 }
 
+var PESOS = { 'Freddy': 2, 'Instinct': 1, 'Muse': 1, 'Cue': 1 };
+
+function calcularVotos(votos) {
+  var v = votos || {};
+  var si = 0, no = 0, votantes = 0;
+  ['Freddy', 'Instinct', 'Muse', 'Cue'].forEach(function (n) {
+    if (v[n] === 'si') { si += PESOS[n]; votantes++; }
+    else if (v[n] === 'no') { no += PESOS[n]; votantes++; }
+  });
+  var aprobado = (si >= 2 && si > no && votantes >= 2);
+  var rechazado = (no >= 2 && no > si && votantes >= 2);
+  return { si: si, no: no, votantes: votantes, total: 5, aprobado: aprobado, rechazado: rechazado };
+}
+
 function resultadoVoto(t) {
-  var v = t.votos || {};
-  var si = 0, no = 0;
-  ['Instinct', 'Muse', 'Cue'].forEach(function (n) { if (v[n] === 'si') si++; if (v[n] === 'no') no++; });
+  var r = calcularVotos(t.votos);
   if (t.requiereFreddy && !t.freddyOk) return { txt: 'espera a Freddy', cls: 'esp' };
-  if (si >= 2) return { txt: 'aprobada ' + si + ' de 3', cls: 'ok' };
-  if (no >= 2) return { txt: 'rechazada ' + no + ' de 3', cls: 'no' };
-  return { txt: 'en votacion (' + si + ' si, ' + no + ' no)', cls: '' };
+  if (r.aprobado) return { txt: 'aprobada ' + r.si + ' de ' + r.total, cls: 'ok' };
+  if (r.rechazado) return { txt: 'rechazada ' + r.no + ' de ' + r.total, cls: 'no' };
+  return { txt: 'en votacion (' + r.si + ' si, ' + r.no + ' no, de ' + r.total + ')', cls: '' };
 }
 
 function guardarVisto() {
@@ -752,6 +763,7 @@ function alternarTarea(id) {
 function tarjetaTarea(t) {
   var art = document.createElement('article');
   art.className = 'tarea' + (t.estatus === 'hecha' ? ' hecha' : '') + (t.estatus === 'bloqueada' ? ' bloq' : '');
+  art.dataset.id = t.id;
   var abierta = !!est.abiertaT[t.id];
 
   var cab = document.createElement('div');
@@ -839,10 +851,10 @@ function tarjetaTarea(t) {
   var votos = t.votos || {};
   var fila = document.createElement('div');
   fila.className = 'votos';
-  ['Instinct', 'Muse', 'Cue'].forEach(function (n) {
+  ['Freddy', 'Instinct', 'Muse', 'Cue'].forEach(function (n) {
     var b = document.createElement('span');
     b.className = 'voto' + (votos[n] === 'si' ? ' si' : (votos[n] === 'no' ? ' no' : ''));
-    b.textContent = n + ': ' + (votos[n] === 'si' ? 'si' : (votos[n] === 'no' ? 'no' : 'sin votar'));
+    b.textContent = n + (PESOS[n] > 1 ? ' (doble)' : '') + ': ' + (votos[n] === 'si' ? 'si' : (votos[n] === 'no' ? 'no' : 'sin votar'));
     fila.appendChild(b);
   });
   var r = resultadoVoto(t);
@@ -854,10 +866,10 @@ function tarjetaTarea(t) {
 
   var fila2 = document.createElement('div');
   fila2.className = 'votos';
-  if (['Instinct', 'Muse', 'Cue'].indexOf(est.nombre) >= 0) {
+  if (NOMBRES.some(function (p) { return p.n === est.nombre; })) {
     var quien = document.createElement('span');
     quien.className = 'lbl';
-    quien.textContent = 'Votar como ' + est.nombre + ':';
+    quien.textContent = 'Votar como ' + est.nombre + (PESOS[est.nombre] > 1 ? ' (vale 2)' : '') + ':';
     fila2.appendChild(quien);
     ['si', 'no'].forEach(function (v) {
       var b = document.createElement('button');
@@ -956,6 +968,46 @@ function tarjetaTarea(t) {
       d.innerHTML = '<b>' + fechaCorta(b.fecha) + '</b> <small>' + escapar(b.toma || '-') + '</small><br>' + escapar(b.decision);
       det.appendChild(d);
     });
+
+    var subM = document.createElement('div');
+    subM.className = 'sub';
+    subM.textContent = 'Mensaje de la votacion';
+    det.appendChild(subM);
+
+    var msgLigado = null;
+    if (t.msg) {
+      est.mensajes.forEach(function (m) { if (m.id === t.msg) msgLigado = m; });
+    }
+    var linM = document.createElement('div');
+    linM.className = 'c';
+    if (t.msg && msgLigado) {
+      var aM = document.createElement('button');
+      aM.type = 'button';
+      aM.className = 'pill';
+      aM.textContent = 'Ver el mensaje del ' + horaCorta(msgLigado.ts) + ' en la Sala';
+      aM.onclick = function () { irAMensaje(t.msg); };
+      linM.appendChild(aM);
+    } else if (t.msg) {
+      linM.textContent = 'El mensaje ligado ya no esta en la sala.';
+    } else {
+      linM.textContent = 'Sin mensaje ligado.';
+    }
+    det.appendChild(linM);
+
+    var selM = document.createElement('select');
+    selM.className = 'asig';
+    var oNM = document.createElement('option');
+    oNM.value = ''; oNM.textContent = '(sin mensaje ligado)';
+    selM.appendChild(oNM);
+    est.mensajes.slice(-40).reverse().forEach(function (m) {
+      var o = document.createElement('option');
+      o.value = m.id;
+      o.textContent = horaCorta(m.ts) + ' ' + m.name + ': ' + String(m.text).replace(/\s+/g, ' ').slice(0, 48);
+      selM.appendChild(o);
+    });
+    selM.value = t.msg || '';
+    selM.onchange = function () { ligarMensaje(t, selM.value); };
+    det.appendChild(selM);
 
     var acc2 = document.createElement('div');
     acc2.className = 't-acc';
@@ -1088,10 +1140,13 @@ function pintarProyectos() {
       dentro.forEach(function (t) {
         var f = document.createElement('div');
         f.className = 'f';
+        f.style.cursor = 'pointer';
         var rr = resultadoVoto(t);
         f.innerHTML = '<b>' + escapar(t.titulo) + '</b>' +
           '<span class="est">' + escapar(t.estatus) + ' \u00b7 tiene: ' + escapar(t.asignado || t.toma || 'nadie') + '</span>' +
-          '<span class="res ' + rr.cls + '">' + rr.txt + '</span>';
+          '<span class="res ' + rr.cls + '">' + rr.txt + '</span>' +
+          (t.msg ? '<span class="est">\u00b7 votacion ligada</span>' : '');
+        f.onclick = function () { abrirTarea(t.id); };
         caja.appendChild(f);
       });
       art.appendChild(caja);
@@ -1418,6 +1473,45 @@ function comentar(t, texto) {
 }
 
 /* ---------- carpetas: editar y borrar ---------- */
+
+function ligarMensaje(t, idMsg) {
+  apiPost({ action: 'task_edit', id: t.id, msg: idMsg })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 700); }); })
+    .then(function () {
+      return refrescar().then(function () { pintarTareas(); });
+    })
+    .then(function () { aviso(idMsg ? 'Mensaje ligado' : 'Mensaje desligado'); })
+    .catch(function () { aviso('No se pudo ligar'); });
+}
+
+function irAMensaje(id) {
+  var idx = -1;
+  est.mensajes.forEach(function (m, i) { if (m.id === id) idx = i; });
+  if (idx >= 0) {
+    var necesarios = est.mensajes.length - idx + 3;
+    if (est.mostrar < necesarios) est.mostrar = necesarios;
+  }
+  est.soloPendientes = false;
+  cambiarVista('sala');
+  setTimeout(function () {
+    pintarMensajes();
+    var el = document.querySelector('article.msg[data-id="' + id + '"]');
+    if (!el) { aviso('No encontre ese mensaje en la sala'); return; }
+    el.scrollIntoView({ block: 'center' });
+    el.classList.add('foco');
+    setTimeout(function () { el.classList.remove('foco'); }, 2800);
+  }, 320);
+}
+
+function abrirTarea(id) {
+  est.abiertaT[id] = true;
+  est.disc[id] = true;
+  cambiarVista('tareas');
+  setTimeout(function () {
+    var el = document.querySelector('article.tarea[data-id="' + id + '"]');
+    if (el) el.scrollIntoView({ block: 'start' });
+  }, 320);
+}
 
 function guardarTarea(id, campos) {
   apiPost({
