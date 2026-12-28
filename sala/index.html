@@ -143,6 +143,11 @@
   .bit-proy{font-size:17px;font-weight:800;margin:18px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--negro);cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
   .bit-proy .flecha,.bit-cuenta .flecha{display:inline-block;width:14px;color:var(--suave);font-weight:400;flex:none}
   .bit-mas{margin-left:auto;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--linea);background:#fff;color:var(--suave);cursor:pointer}
+  .bit-item{display:flex;gap:8px;align-items:flex-start}
+  .bit-item .txt{flex:1}
+  .bit-edit{margin-left:auto;flex:none;font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid var(--linea);background:#fff;color:var(--suave);cursor:pointer}
+  .bit-form{margin:6px 0 10px 12px;padding:10px;border:1px solid #c7d2fe;background:#eef2ff;border-radius:10px}
+  .bit-form textarea{width:100%;margin-bottom:6px}
   .bit-proy:first-child{margin-top:2px}
   .bit-cuenta{font-size:14px;font-weight:700;margin:12px 0 2px;color:#1d4ed8;cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
   .bit-cuenta .sub{font-weight:400;color:var(--suave);font-size:12px}
@@ -361,7 +366,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v23';
+var VERSION = 'v24';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -383,7 +388,8 @@ var PROYECTOS_BIT = [
   { n: 'FARR Noticias', cuentas: [] },
   { n: 'FARR Records', cuentas: [] },
   { n: 'FARR Life', cuentas: ['cada libro hecho o empezado'] },
-  { n: 'Otros', cuentas: ['cobros', 'legal', 'sala'] }
+  { n: 'Otros', cuentas: ['cobros', 'legal', 'sala'] },
+  { n: 'Personajes AI', cuentas: ['myranda', 'lety', 'lola', 'francisco'] }
 ];
 var CLASE_EST = { 'pendiente': 'pendiente', 'en curso': 'encurso', 'hecha': 'hecha', 'bloqueada': 'bloqueada' };
 /* ===================================================================== */
@@ -419,6 +425,7 @@ var est = {
   viejasAbiertas: false,
   resumenVisto: false,
   bitAbierto: {},
+  bitEdit: null,
   visto2: {},
   timer: null
 };
@@ -656,6 +663,7 @@ function resumenAusencia() {
 
 /* ---------- pintar ---------- */
 function editando() {
+  if (est.bitEdit) return true;
   var abierto = false;
   ['editT', 'editP'].forEach(function (k) {
     for (var id in est[k]) if (est[k][id]) abierto = true;
@@ -2117,6 +2125,119 @@ function irAFormularioBit(proy, cuenta) {
   if (fh && fh.focus) { try { fh.focus({ preventScroll: true }); } catch (e) { fh.focus(); } }
 }
 
+function opcionesProyectos(actual) {
+  var lista = PROYECTOS_BIT.map(function (x) { return x.n; });
+  if (actual && lista.indexOf(actual) < 0) lista.push(actual);
+  return lista;
+}
+
+function opcionesCuentas(proyecto, actual) {
+  var lista = [];
+  PROYECTOS_BIT.forEach(function (x) { if (x.n === proyecto) lista = x.cuentas.slice(); });
+  if (actual && lista.indexOf(actual) < 0) lista.push(actual);
+  if (!lista.length && actual) lista.push(actual);
+  return lista;
+}
+
+function formEditarBit(b) {
+  var e = est.bitEdit || {};
+  var caja = document.createElement('div');
+  caja.className = 'bit-form';
+
+  var ta = document.createElement('textarea');
+  ta.rows = 3;
+  ta.value = e.decision || '';
+  ta.placeholder = 'Que se hizo';
+  ta.oninput = function () { est.bitEdit.decision = ta.value; };
+  caja.appendChild(ta);
+
+  var fila = document.createElement('div');
+  fila.className = 'fila';
+
+  var d1 = document.createElement('div');
+  var l1 = document.createElement('label');
+  l1.textContent = 'Proyecto';
+  d1.appendChild(l1);
+  var s1 = document.createElement('select');
+  opcionesProyectos(e.proyecto).forEach(function (n) {
+    var o = document.createElement('option');
+    o.value = n; o.textContent = n;
+    s1.appendChild(o);
+  });
+  s1.value = e.proyecto;
+  s1.onchange = function () {
+    est.bitEdit.proyecto = s1.value;
+    var cs = opcionesCuentas(s1.value, '');
+    est.bitEdit.cuenta = cs.length ? cs[0] : '';
+    pintarBitacora();
+  };
+  d1.appendChild(s1);
+  fila.appendChild(d1);
+
+  var d2 = document.createElement('div');
+  var l2 = document.createElement('label');
+  l2.textContent = 'Plataforma o cuenta';
+  d2.appendChild(l2);
+  var s2 = document.createElement('select');
+  opcionesCuentas(e.proyecto, e.cuenta).forEach(function (n) {
+    var o = document.createElement('option');
+    o.value = n; o.textContent = n;
+    s2.appendChild(o);
+  });
+  s2.value = e.cuenta || '';
+  s2.onchange = function () { est.bitEdit.cuenta = s2.value; };
+  d2.appendChild(s2);
+  fila.appendChild(d2);
+
+  var d3 = document.createElement('div');
+  var l3 = document.createElement('label');
+  l3.textContent = 'Fecha';
+  d3.appendChild(l3);
+  var i3 = document.createElement('input');
+  i3.type = 'date';
+  i3.value = e.fecha || hoyISO();
+  i3.onchange = function () { est.bitEdit.fecha = i3.value; };
+  d3.appendChild(i3);
+  fila.appendChild(d3);
+
+  caja.appendChild(fila);
+
+  var acc = document.createElement('div');
+  acc.className = 't-acc';
+  var bG = document.createElement('button');
+  bG.type = 'button';
+  bG.className = 'tomar';
+  bG.textContent = 'Guardar cambios';
+  bG.onclick = function () { guardarEditBit(); };
+  acc.appendChild(bG);
+  var bC = document.createElement('button');
+  bC.type = 'button';
+  bC.className = 'pill';
+  bC.textContent = 'Cancelar';
+  bC.onclick = function () { est.bitEdit = null; pintarBitacora(); };
+  acc.appendChild(bC);
+  caja.appendChild(acc);
+
+  return caja;
+}
+
+function guardarEditBit() {
+  var e = est.bitEdit;
+  if (!e) return;
+  var txt = String(e.decision || '').trim();
+  if (!txt) { aviso('Falta el texto'); return; }
+  if (!e.proyecto) { aviso('Falta el proyecto'); return; }
+  var f = e.fecha ? new Date(e.fecha + 'T12:00:00').toISOString() : '';
+  apiPost({
+    action: 'bit_edit', id: e.id, decision: txt,
+    proyecto: e.proyecto, cuenta: e.cuenta || '', fecha: f
+  })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
+    .then(function () { est.bitEdit = null; return refrescar(); })
+    .then(function () { aviso('Entrada actualizada'); })
+    .catch(function () { aviso('No se pudo guardar'); });
+}
+
 function pintarBitacora() {
   var cont = $('listaBitacora');
   if (!cont) return;
@@ -2313,15 +2434,39 @@ function pintarBitacora() {
         fh.textContent = fe;
         cont.appendChild(fh);
         arbol[p][c][fe].forEach(function (b) {
+          if (est.bitEdit && String(est.bitEdit.id) === String(b.id)) {
+            cont.appendChild(formEditarBit(b));
+            return;
+          }
           var it = document.createElement('div');
           it.className = 'bit-item';
-          it.textContent = String(b.decision || '').trim();
+          var tx = document.createElement('span');
+          tx.className = 'txt';
+          tx.textContent = String(b.decision || '').trim();
           if (b.toma) {
             var q = document.createElement('span');
             q.className = 'quien';
             q.textContent = '  \u00b7 ' + b.toma;
-            it.appendChild(q);
+            tx.appendChild(q);
           }
+          it.appendChild(tx);
+          var be = document.createElement('button');
+          be.type = 'button';
+          be.className = 'bit-edit';
+          be.textContent = 'Editar';
+          be.title = 'Cambiar el texto o moverlo de proyecto o cuenta';
+          be.onclick = function (ev) {
+            if (ev && ev.stopPropagation) ev.stopPropagation();
+            est.bitEdit = {
+              id: b.id,
+              decision: String(b.decision || ''),
+              proyecto: p,
+              cuenta: c,
+              fecha: fechaISODeBit(b)
+            };
+            pintarBitacora();
+          };
+          it.appendChild(be);
           cont.appendChild(it);
         });
       });
