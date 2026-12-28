@@ -470,7 +470,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v30';
+var VERSION = 'v31';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -1876,6 +1876,13 @@ function pintarNotas() {
     b.title = n.atendida ? 'Marcar como sin atender' : 'Marcar como atendida';
     b.onclick = function () { marcarNota(n.id, !n.atendida); };
     pie.appendChild(b);
+    var bd = document.createElement('button');
+    bd.type = 'button';
+    bd.className = 'pill peligro';
+    bd.textContent = 'Borrar';
+    bd.title = 'Quitar esta nota';
+    bd.onclick = function () { borrarNota(n.id); };
+    pie.appendChild(bd);
     it.appendChild(pie);
     cont.appendChild(it);
   });
@@ -1890,6 +1897,15 @@ function mandarNota() {
     .then(function () { if (ta) ta.value = ''; return refrescar(); })
     .then(function () { aviso('Nota guardada'); })
     .catch(function () { aviso('No se pudo guardar'); });
+}
+
+function borrarNota(id) {
+  if (!window.confirm('¿Quitar esta nota?')) return;
+  apiPost({ action: 'nota_del', id: id })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
+    .then(function () { return refrescar(); })
+    .then(function () { aviso('Nota borrada'); })
+    .catch(function () { aviso('No se pudo borrar'); });
 }
 
 function marcarNota(id, on) {
