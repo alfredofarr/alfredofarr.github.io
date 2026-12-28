@@ -140,7 +140,16 @@
   #resumen ul{margin:0;padding-left:18px;font-size:13px;line-height:1.5}
   #resumen .acc{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
   .aut{font-size:11px;background:#f1f5f9;border:1px solid var(--linea);border-radius:999px;padding:2px 8px;color:#334155}
-  .bit-proy{font-size:17px;font-weight:800;margin:18px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--negro);cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
+  .bit-proy{font-size:17px;font-weight:800;margin:30px 0 6px;padding:10px 0 5px;border-top:1px solid var(--linea);border-bottom:2px solid var(--negro);cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
+  .bit-proy:first-of-type{border-top:0;margin-top:10px}
+  .nota{margin:10px 0 4px 12px}
+  .nota-txt{font-size:12px;color:var(--suave);line-height:1.4;display:flex;gap:8px;align-items:flex-start}
+  .nota-mas{font-size:11px;padding:1px 8px;border-radius:999px;border:1px dashed var(--linea);background:#fff;color:var(--suave);cursor:pointer}
+  .nota textarea{width:100%;font:inherit;font-size:13px;padding:7px;border:1px solid #c7d2fe;border-radius:8px;margin-bottom:6px}
+  .dm-item{padding:7px 0;border-bottom:1px solid #eef2f7;font-size:14px}
+  .dm-item .quien{font-weight:700;margin-right:6px}
+  .dm-item .cuando{font-size:11px;color:var(--suave);margin-left:6px}
+  .dm-resp{background:#f0fdf4;border-radius:8px;padding-left:8px}
   .bit-proy .flecha,.bit-cuenta .flecha{display:inline-block;width:14px;color:var(--suave);font-weight:400;flex:none}
   .bit-mas{margin-left:auto;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--linea);background:#fff;color:var(--suave);cursor:pointer}
   .bit-item{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #eef2f7}
@@ -150,7 +159,7 @@
   .bit-form{margin:6px 0 10px 12px;padding:10px;border:1px solid #c7d2fe;background:#eef2ff;border-radius:10px}
   .bit-form textarea{width:100%;margin-bottom:6px}
   .bit-proy:first-child{margin-top:2px}
-  .bit-cuenta{font-size:14px;font-weight:700;margin:12px 0 2px;color:#1d4ed8;cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
+  .bit-cuenta{font-size:14px;font-weight:700;margin:16px 0 4px;padding:5px 9px;color:#1d4ed8;background:#f1f5f9;border-radius:8px;cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
   .bit-cuenta .sub{font-weight:400;color:var(--suave);font-size:12px}
   .bit-mes{font-size:13px;font-weight:800;color:#111827;margin:14px 0 4px;padding:3px 0 3px 8px;border-left:3px solid var(--negro);display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;text-transform:lowercase}
   .bit-mes .flecha{display:inline-block;width:12px;color:var(--suave);font-weight:400;flex:none}
@@ -167,7 +176,7 @@
   .mesa-meta{font-size:12px;color:var(--suave);margin-top:2px;line-height:1.35}
   .mesa-item .tit{font-weight:600}
   .mesa-item .est{font-size:11px;color:var(--suave)}
-  .mesa-tarea{display:flex;align-items:flex-start;gap:8px;padding:7px 0 6px;border-bottom:1px solid #eef2f7;cursor:pointer;user-select:none}
+  .mesa-tarea{display:flex;align-items:flex-start;gap:8px;padding:9px 0 8px;border-bottom:1px solid #eef2f7;cursor:pointer;user-select:none}
   .mesa-tarea .flecha{display:inline-block;width:12px;color:var(--suave);flex:none;margin-top:2px}
   .mesa-tarea .cuerpo{flex:1;min-width:0}
   .mesa-tarea .tit{font-weight:600}
@@ -359,6 +368,18 @@
       <h3>Agentes</h3>
       <p class="t-meta" style="margin-top:0">Lo que cada uno asumio o se le asigno, cuando, y en que quedo. Sale del historial de cada tarea, no se guarda aparte.</p>
     </div>
+    <div class="caja">
+      <h3>Mensaje directo a un agente</h3>
+      <p class="t-meta" style="margin-top:0">Se guarda en la sala y el agente lo ve cuando la consulta. Aquí abajo queda el historial con ese agente.</p>
+      <label for="dmPara">Agente</label>
+      <select id="dmPara"></select>
+      <label for="dmTexto">Mensaje</label>
+      <textarea id="dmTexto" rows="2" placeholder="Escribe el mensaje"></textarea>
+      <div class="t-acc" style="margin-top:8px">
+        <button type="button" id="btnEnviarDm" class="tomar">Enviar mensaje</button>
+      </div>
+      <div id="dmHistorial" style="margin-top:10px"></div>
+    </div>
     <div id="listaAgentes"></div>
   </section>
 
@@ -428,7 +449,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v26';
+var VERSION = 'v28';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -490,6 +511,9 @@ var est = {
   bitEdit: null,
   mesaAbierto: {},
   mesaEdit: null,
+  notaEdit: null,
+  dms: [],
+  dmAgente: '',
   visto2: {},
   timer: null
 };
@@ -594,6 +618,8 @@ function refrescar() {
     est.proyectos = data.proyectos || [];
     est.presencia = data.presencia || {};
     est.bitacora = data.bitacora || [];
+    est.notas = data.notas || [];
+    est.dms = data.dms || [];
     sembrarVisto2();
     pintar();
     return data;
@@ -729,6 +755,7 @@ function resumenAusencia() {
 function editando() {
   if (est.bitEdit) return true;
   if (est.mesaEdit) return true;
+  if (est.notaEdit) return true;
   var abierto = false;
   ['editT', 'editP'].forEach(function (k) {
     for (var id in est[k]) if (est[k][id]) abierto = true;
@@ -755,6 +782,7 @@ function pintar() {
     pintarProyectos();
     pintarMural();
     pintarAgentes();
+    pintarDms();
   }
   pintarBitacora();
   pintarEjemplos();
@@ -1787,6 +1815,70 @@ function eventosDe(nombre) {
   return salida;
 }
 
+function horaDm(ts) {
+  var d = new Date(ts);
+  if (isNaN(d)) return '';
+  return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ' +
+    String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function pintarDms() {
+  var sel = $('dmPara');
+  if (sel && !sel.options.length) {
+    NOMBRES.forEach(function (p) {
+      if (p.n === 'Freddy') return;
+      var o = document.createElement('option');
+      o.value = p.n; o.textContent = p.n;
+      sel.appendChild(o);
+    });
+    sel.onchange = function () { est.dmAgente = sel.value; pintarDms(); };
+    if (est.dmAgente) sel.value = est.dmAgente;
+  }
+  var ag = sel ? sel.value : '';
+  var cont = $('dmHistorial');
+  if (!cont) return;
+  cont.innerHTML = '';
+  var lista = (est.dms || []).filter(function (d) {
+    return String(d.para) === ag || String(d.de) === ag;
+  });
+  if (!lista.length) {
+    var v = document.createElement('div');
+    v.className = 't-meta';
+    v.textContent = 'Sin mensajes todavía con ' + ag + '.';
+    cont.appendChild(v);
+    return;
+  }
+  lista.slice(-40).forEach(function (d) {
+    var it = document.createElement('div');
+    it.className = 'dm-item' + (String(d.de) === ag ? ' dm-resp' : '');
+    var q = document.createElement('span');
+    q.className = 'quien';
+    q.textContent = String(d.de || '');
+    q.style.color = colorDe(String(d.de || ''));
+    it.appendChild(q);
+    it.appendChild(document.createTextNode(String(d.texto || '')));
+    var c = document.createElement('span');
+    c.className = 'cuando';
+    c.textContent = horaDm(d.ts);
+    it.appendChild(c);
+    cont.appendChild(it);
+  });
+}
+
+function enviarDm() {
+  var sel = $('dmPara');
+  var ta = $('dmTexto');
+  var ag = sel ? sel.value : '';
+  var txt = ta ? ta.value.trim() : '';
+  if (!ag) { aviso('Falta el agente'); return; }
+  if (!txt) { aviso('Falta el mensaje'); return; }
+  apiPost({ action: 'dm_send', de: est.nombre || 'Freddy', para: ag, texto: txt })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
+    .then(function () { if (ta) ta.value = ''; return refrescar(); })
+    .then(function () { aviso('Mensaje enviado a ' + ag); })
+    .catch(function () { aviso('No se pudo enviar'); });
+}
+
 function pintarAgentes() {
   var cont = $('listaAgentes');
   if (!cont) return;
@@ -2323,6 +2415,96 @@ function guardarEditBit() {
 }
 
 /* ---------- MESA: proyecto -> cuenta -> tarea -> recurso ---------- */
+function notaDe(proy, cuenta) {
+  var arr = est.notas || [];
+  for (var i = 0; i < arr.length; i++) {
+    if (String(arr[i].proyecto || '') === String(proy) && String(arr[i].cuenta || '') === String(cuenta || '')) {
+      return String(arr[i].texto || '');
+    }
+  }
+  return '';
+}
+
+function guardarNota() {
+  var e = est.notaEdit;
+  if (!e) return;
+  apiPost({ action: 'nota_set', proyecto: e.proyecto, cuenta: e.cuenta || '', texto: String(e.texto || '').trim() })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
+    .then(function () { est.notaEdit = null; return refrescar(); })
+    .then(function () { aviso('Info guardada'); })
+    .catch(function () { aviso('No se pudo guardar'); });
+}
+
+function lineaNota(proy, cuenta) {
+  var clave = proy + '|' + (cuenta || '');
+  var abierta = est.notaEdit && est.notaEdit.clave === clave;
+  var txt = notaDe(proy, cuenta);
+  var caja = document.createElement('div');
+  caja.className = 'nota';
+  if (abierta) {
+    var ta = document.createElement('textarea');
+    ta.rows = 2;
+    ta.value = est.notaEdit.texto;
+    ta.placeholder = 'Info de la sección: descripción, agentes encargados, notas';
+    ta.oninput = function () { est.notaEdit.texto = ta.value; };
+    caja.appendChild(ta);
+    var acc = document.createElement('div');
+    acc.className = 't-acc';
+    var bG = document.createElement('button');
+    bG.type = 'button';
+    bG.className = 'pill act';
+    bG.textContent = 'Guardar info';
+    bG.onclick = function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); guardarNota(); };
+    acc.appendChild(bG);
+    var bC = document.createElement('button');
+    bC.type = 'button';
+    bC.className = 'pill';
+    bC.textContent = 'Cancelar';
+    bC.onclick = function (ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      est.notaEdit = null;
+      pintarMesa();
+      pintarBitacora();
+    };
+    acc.appendChild(bC);
+    caja.appendChild(acc);
+    return caja;
+  }
+  if (txt) {
+    var p = document.createElement('div');
+    p.className = 'nota-txt';
+    var t = document.createElement('span');
+    t.textContent = txt;
+    p.appendChild(t);
+    var bE = document.createElement('button');
+    bE.type = 'button';
+    bE.className = 'bit-edit';
+    bE.textContent = 'Editar info';
+    bE.onclick = function (ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      est.notaEdit = { clave: clave, proyecto: proy, cuenta: cuenta || '', texto: txt };
+      pintarMesa();
+      pintarBitacora();
+    };
+    p.appendChild(bE);
+    caja.appendChild(p);
+  } else {
+    var bA = document.createElement('button');
+    bA.type = 'button';
+    bA.className = 'nota-mas';
+    bA.textContent = '+ info';
+    bA.title = 'Agregar una línea de info a esta sección';
+    bA.onclick = function (ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      est.notaEdit = { clave: clave, proyecto: proy, cuenta: cuenta || '', texto: '' };
+      pintarMesa();
+      pintarBitacora();
+    };
+    caja.appendChild(bA);
+  }
+  return caja;
+}
+
 function guardarMesaAbierto() {
   try { localStorage.setItem('sala_mesa_abierto', JSON.stringify(est.mesaAbierto)); } catch (e) {}
 }
@@ -2730,7 +2912,7 @@ function pintarMesa() {
     var bMas = document.createElement('button');
     bMas.type = 'button';
     bMas.className = 'bit-mas';
-    bMas.textContent = '+ anotar';
+    bMas.textContent = '+ Agregar';
     bMas.title = 'Anotar una tarea en ' + p;
     bMas.onclick = function (ev) {
       if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -2753,6 +2935,7 @@ function pintarMesa() {
       vp.className = 'bit-vacio';
       vp.textContent = 'Sin tareas todavía.';
       cont.appendChild(vp);
+      cont.appendChild(lineaNota(p, ''));
       return;
     }
 
@@ -2772,7 +2955,7 @@ function pintarMesa() {
       var bMasC = document.createElement('button');
       bMasC.type = 'button';
       bMasC.className = 'bit-mas';
-      bMasC.textContent = '+ anotar';
+      bMasC.textContent = '+ Agregar';
       bMasC.title = 'Anotar una tarea en ' + c;
       bMasC.onclick = function (ev) {
         if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -2841,10 +3024,14 @@ function pintarMesa() {
             mt.textContent = 'Meta: ' + String(t.objetivo).trim();
             cuerpo.appendChild(mt);
           }
-          var est2 = document.createElement('div');
-          est2.className = 'est mesa-meta';
-          est2.textContent = String(t.estatus || 'pendiente') + '  \u00b7  tiene: ' + (t.asignado || t.toma || 'nadie');
-          cuerpo.appendChild(est2);
+          var quienT = String(t.asignado || t.toma || '');
+          var estT = String(t.estatus || 'pendiente');
+          if (quienT || estT !== 'hecha') {
+            var est2 = document.createElement('div');
+            est2.className = 'est mesa-meta';
+            est2.textContent = estT + (quienT ? ('  \u00b7  tiene: ' + quienT) : '');
+            cuerpo.appendChild(est2);
+          }
           cab.appendChild(cuerpo);
           var be = document.createElement('button');
           be.type = 'button';
@@ -2885,7 +3072,9 @@ function pintarMesa() {
           recs.forEach(function (r) { cont.appendChild(filaRecurso(r)); });
         });
       });
+      cont.appendChild(lineaNota(p, c));
     });
+    cont.appendChild(lineaNota(p, ''));
   });
 
   /* tareas viejas sin proyecto: se guardan, pero aparte y cerrado */
@@ -3032,7 +3221,7 @@ function pintarBitacora() {
     var bMas = document.createElement('button');
     bMas.type = 'button';
     bMas.className = 'bit-mas';
-    bMas.textContent = '+ anotar';
+    bMas.textContent = '+ Agregar';
     bMas.title = 'Anotar algo hecho en ' + p;
     bMas.onclick = function (ev) {
       if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -3055,6 +3244,7 @@ function pintarBitacora() {
       vp.className = 'bit-vacio';
       vp.textContent = 'Sin nada anotado todavia.';
       cont.appendChild(vp);
+      cont.appendChild(lineaNota(p, ''));
       return;
     }
 
@@ -3081,7 +3271,7 @@ function pintarBitacora() {
       var bMasC = document.createElement('button');
       bMasC.type = 'button';
       bMasC.className = 'bit-mas';
-      bMasC.textContent = '+ anotar';
+      bMasC.textContent = '+ Agregar';
       bMasC.title = 'Anotar algo hecho en ' + c;
       bMasC.onclick = function (ev) {
         if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -3184,7 +3374,9 @@ function pintarBitacora() {
           });
         });
       });
+      cont.appendChild(lineaNota(p, c));
     });
+    cont.appendChild(lineaNota(p, ''));
   });
 
   /* lo que se anoto antes de las secciones: se guarda, pero aparte y cerrado */
@@ -3287,6 +3479,12 @@ function pintarEjemplos() {
     'BORRAR PROYECTO (las tareas quedan sin proyecto):\n' +
     'curl -s -X POST "' + u + '" -H "Content-Type: text/plain" \\\n' +
     '  -d \'{"k":"CLAVE","action":"project_del","id":"ID-PROYECTO"}\'\n\n' +
+    'MENSAJE DIRECTO A UN AGENTE (de: quien escribe, para: quien lo recibe):\n' +
+    'curl -s -X POST \"' + u + '\" -H "Content-Type: text/plain" \\\n' +
+    '  -d \'{"k":"CLAVE","action":"dm_send","de":"Muse","para":"Freddy","texto":"Listo lo del jacuzzi"}\'\n\n' +
+    'INFO DE UNA SECCION (cuenta vacia = la info del proyecto):\n' +
+    'curl -s -X POST \"' + u + '\" -H "Content-Type: text/plain" \\\n' +
+    '  -d \'{"k":"CLAVE","action":"nota_set","proyecto":"Personajes AI","cuenta":"myranda","texto":"Lleva Muse el contenido"}\'\n\n' +
     'BITACORA LIGADA A UNA TAREA (ref opcional):\n' +
     'curl -s -X POST "' + u + '" -H "Content-Type: text/plain" \\\n' +
     '  -d \'{"k":"CLAVE","action":"bit_new","decision":"Se aprobo el cambio","toma":"Freddy","ref":"ID-TAREA"}\'\n\n' +
@@ -3826,13 +4024,16 @@ function entrar(clave) {
     est.mensajes = data.messages || [];
     est.tareas = data.tareas || [];
     est.proyectos = data.proyectos || [];
+    est.bitacora = data.bitacora || [];
+    est.notas = data.notas || [];
+    est.dms = data.dms || [];
     $('entrada').classList.add('oculto');
     $('barra').classList.remove('oculto');
     $('sala').classList.remove('oculto');
     marcarEstado('en linea', 'ok');
     est.mostrar = 50;
     cargarBitAbierto();
-  cargarMesaAbierto();
+    cargarMesaAbierto();
     pintar();
     resumenAusencia();
     cambiarVista('sala');
@@ -3952,6 +4153,7 @@ function iniciar() {
   $('btnCrearTarea').onclick = crearTarea;
   $('btnCrearBitacora').onclick = crearBitacora;
   $('btnCrearMesa').onclick = crearMesa;
+  $('btnEnviarDm').onclick = enviarDm;
   $('btnCrearProyecto').onclick = crearProyecto;
   $('texto').addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); }
