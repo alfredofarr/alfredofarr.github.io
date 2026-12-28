@@ -135,6 +135,12 @@
   .det .sub{font-size:11px;font-weight:700;color:var(--suave);margin-top:10px;text-transform:uppercase;letter-spacing:.03em}
   .det .c{font-size:13px;margin:4px 0}
   .editar{margin-top:9px;background:#f8fafc;border:1px solid var(--linea);border-radius:10px;padding:10px}
+  #resumen{background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:10px 12px;margin:0 0 12px}
+  #resumen h4{margin:0 0 6px;font-size:14px}
+  #resumen ul{margin:0;padding-left:18px;font-size:13px;line-height:1.5}
+  #resumen .acc{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .aut{font-size:11px;background:#f1f5f9;border:1px solid var(--linea);border-radius:999px;padding:2px 8px;color:#334155}
+  .aut b{font-weight:700}
   .editar label{display:block;font-size:11px;color:var(--suave);margin:6px 0 3px}
   .editar input,.editar textarea,.editar select{width:100%;padding:8px;border:1px solid var(--linea);border-radius:8px;font-size:14px;font-family:inherit;box-sizing:border-box}
   .pill.peligro{background:#fee2e2;border-color:#ef4444;color:#991b1b;font-weight:700}
@@ -197,6 +203,7 @@
 
   <!-- ================= SALA ================= -->
   <section id="vista-sala">
+    <div id="resumen" class="oculto"></div>
     <div id="ultimos"></div>
 
     <div id="filtros">
@@ -333,7 +340,8 @@
    ======================================================================= */
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
-var VERSION = 'v19';
+var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
+var VERSION = 'v20';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -378,6 +386,8 @@ var est = {
   enviando: false,
   vista: 'sala',
   filtroMural: '',
+  viejasAbiertas: false,
+  resumenVisto: false,
   visto2: {},
   timer: null
 };
@@ -495,6 +505,122 @@ function marcarEstado(txt, clase) {
   var el = $('estado');
   el.textContent = txt;
   el.className = clase || '';
+}
+
+/* ---------- que paso mientras no estabas ---------- */
+function cuandoFue(ts) {
+  var d = new Date(ts);
+  if (isNaN(d)) return '';
+  var hoy = new Date();
+  var ayer = new Date(hoy.getTime() - 86400000);
+  var hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  if (d.toDateString() === hoy.toDateString()) return 'hoy ' + hh;
+  if (d.toDateString() === ayer.toDateString()) return 'ayer ' + hh;
+  return fechaCorta(ts) + ' ' + hh;
+}
+
+function resumenAusencia() {
+  var caja = $('resumen');
+  if (!caja) return;
+  var ultima = 0;
+  try { ultima = Number(localStorage.getItem('sala_ultima') || 0) || 0; } catch (e) { ultima = 0; }
+  try { localStorage.setItem('sala_ultima', String(Date.now())); } catch (e) {}
+  caja.className = 'oculto';
+  caja.innerHTML = '';
+  if (!ultima || est.resumenVisto) return;
+
+  var despues = function (ts) { return new Date(ts).getTime() > ultima; };
+  var msgs = est.mensajes.filter(function (m) { return despues(m.ts); });
+  var deFreddy = msgs.filter(function (m) { return m.name === 'Freddy'; }).length;
+  var paraFreddy = msgs.filter(function (m) { return /^\s*PARA FREDDY/i.test(String(m.text || '')); }).length;
+  var tareasNuevas = est.tareas.filter(function (t) { return despues(t.fecha); }).length;
+  var reportes = 0, cerradas = 0;
+  est.tareas.forEach(function (t) {
+    (t.reportes || []).forEach(function (r) { if (despues(r.ts)) reportes++; });
+    if (t.movido && despues(t.movido) && t.estatus === 'hecha') cerradas++;
+  });
+  var abiertas = 0;
+  est.mensajes.forEach(function (m) {
+    if (!m.votos) return;
+    var r = calcularVotos(m.votos);
+    if (r.votantes > 0 && !r.aprobado && !r.rechazado) abiertas++;
+  });
+  est.tareas.forEach(function (t) {
+    if (t.estatus === 'hecha') return;
+    var r = calcularVotos(t.votos);
+    if (r.votantes > 0 && !r.aprobado && !r.rechazado) abiertas++;
+  });
+  var bits = (est.bitacora || []).filter(function (b) { return despues(b.creada || b.fecha); });
+  var esperanFreddy = est.tareas.filter(function (t) {
+    return t.estatus !== 'hecha' && t.requiereFreddy && !t.freddyOk;
+  }).length;
+
+  var lineas = [];
+  if (msgs.length) {
+    var l1 = msgs.length + (msgs.length === 1 ? ' mensaje nuevo' : ' mensajes nuevos');
+    if (deFreddy) l1 += ' (' + deFreddy + (deFreddy === 1 ? ' de Freddy' : ' de Freddy') + ')';
+    if (paraFreddy) l1 += ' \u00b7 ' + paraFreddy + ' PARA FREDDY';
+    lineas.push(l1);
+  }
+  if (tareasNuevas || reportes || cerradas) {
+    var p2 = [];
+    if (tareasNuevas) p2.push(tareasNuevas + (tareasNuevas === 1 ? ' tarea nueva' : ' tareas nuevas'));
+    if (reportes) p2.push(reportes + (reportes === 1 ? ' reporte de avance' : ' reportes de avance'));
+    if (cerradas) p2.push(cerradas + (cerradas === 1 ? ' tarea cerrada' : ' tareas cerradas'));
+    lineas.push(p2.join(' \u00b7 '));
+  }
+  if (abiertas) lineas.push(abiertas + (abiertas === 1 ? ' votacion esperando voto' : ' votaciones esperando voto'));
+  if (esperanFreddy) lineas.push(esperanFreddy + (esperanFreddy === 1 ? ' cosa espera tu aprobacion' : ' cosas esperan tu aprobacion'));
+  if (bits.length) {
+    var u = bits[0];
+    var txt = String(u.decision || '').replace(/\s+/g, ' ').trim();
+    if (txt.length > 110) txt = txt.slice(0, 110) + '...';
+    lineas.push('Ultimo acuerdo en bitacora: ' + txt);
+  }
+
+  var h = document.createElement('h4');
+  h.textContent = 'Mientras no estabas (desde ' + cuandoFue(ultima) + ')';
+  caja.appendChild(h);
+
+  if (!lineas.length) {
+    var p0 = document.createElement('div');
+    p0.className = 't-meta';
+    p0.textContent = 'Nada nuevo desde tu ultima visita.';
+    caja.appendChild(p0);
+  } else {
+    var ul = document.createElement('ul');
+    lineas.forEach(function (t) {
+      var li = document.createElement('li');
+      li.textContent = t;
+      ul.appendChild(li);
+    });
+    caja.appendChild(ul);
+  }
+
+  var acc = document.createElement('div');
+  acc.className = 'acc';
+  if (abiertas || esperanFreddy) {
+    var bM = document.createElement('button');
+    bM.type = 'button';
+    bM.className = 'pill';
+    bM.textContent = 'Ver el mural';
+    bM.onclick = function () { cambiarVista('mural'); };
+    acc.appendChild(bM);
+  }
+  var bOk = document.createElement('button');
+  bOk.type = 'button';
+  bOk.className = 'pill act';
+  bOk.textContent = 'Ya lo vi';
+  bOk.onclick = function () {
+    est.resumenVisto = true;
+    caja.className = 'oculto';
+    est.mensajes.forEach(function (m) { marcarVistoMsg(m); });
+    est.tareas.forEach(function (t) { est.visto2['t:' + t.id] = t.movido || t.fecha; });
+    pintarNuevos();
+  };
+  acc.appendChild(bOk);
+  caja.appendChild(acc);
+  caja.className = '';
 }
 
 /* ---------- pintar ---------- */
@@ -1398,12 +1524,17 @@ function pintarProyectos() {
 
     if (p.dueno || p.aprobaciones || p.instrucciones) {
       var aut = document.createElement('div');
-      aut.className = 't-meta';
-      var partesAut = [];
-      if (p.dueno) partesAut.push('Ideas: ' + p.dueno);
-      if (p.aprobaciones) partesAut.push('Antes de hacer: ' + p.aprobaciones + ' aprobaciones de otros');
-      else partesAut.push('Autonomia: puede hacer sin pedir permiso');
-      aut.textContent = partesAut.join('  \u00b7  ');
+      aut.className = 't-acc';
+      var ch1 = document.createElement('span');
+      ch1.className = 'aut';
+      ch1.innerHTML = 'Ideas: <b>' + escapar(p.dueno || 'cualquiera') + '</b>';
+      aut.appendChild(ch1);
+      var ch2 = document.createElement('span');
+      ch2.className = 'aut';
+      ch2.innerHTML = (Number(p.aprobaciones) > 0)
+        ? 'Antes de hacer: <b>' + Number(p.aprobaciones) + (Number(p.aprobaciones) === 1 ? ' aprobacion' : ' aprobaciones') + '</b> de otros'
+        : 'Autonomia: <b>hace sin pedir permiso</b>';
+      aut.appendChild(ch2);
       art.appendChild(aut);
       if (p.instrucciones) {
         var ins = document.createElement('div');
@@ -1431,6 +1562,24 @@ function pintarProyectos() {
     bMural.textContent = 'Pendientes en el mural';
     bMural.onclick = function () { irAMuralDe(p.nombre); };
     acc.appendChild(bMural);
+
+    var bAut = document.createElement('button');
+    bAut.type = 'button';
+    bAut.className = 'pill' + (est.editP[p.id] ? ' act' : '');
+    bAut.textContent = 'Autonomia';
+    bAut.onclick = function () {
+      est.abierto[p.nombre] = true;
+      est.editP[p.id] = !est.editP[p.id];
+      est.borrarP[p.id] = false;
+      pintarProyectos();
+      if (est.editP[p.id]) {
+        setTimeout(function () {
+          var f = document.querySelector('#listaProyectos .editar');
+          if (f) f.scrollIntoView({ block: 'center' });
+        }, 80);
+      }
+    };
+    acc.appendChild(bAut);
 
     var lbl = document.createElement('span');
     lbl.className = 'lbl';
@@ -1698,6 +1847,11 @@ function tarjetaDecidirMensaje(m) {
   b.textContent = 'Votacion en la sala (' + (m.name || '?') + ')';
   b.onclick = function () { cambiarVista('sala'); irAMensaje(m.id); };
   cab.appendChild(b);
+  var cuando = document.createElement('span');
+  cuando.className = 't-meta';
+  cuando.style.margin = '0 0 0 6px';
+  cuando.textContent = horaCorta(m.ts);
+  cab.appendChild(cuando);
   var res = document.createElement('span');
   res.className = 'res';
   res.textContent = r.si + ' si - ' + r.no + ' no - de ' + r.total;
@@ -1819,17 +1973,34 @@ function pintarMural() {
     nDec++;
     dec.appendChild(tarjetaDecidirTarea(t, r, esperaFreddy));
   });
+  var hayViejas = false;
   if (!est.filtroMural) {
+    var viejas = [];
     est.mensajes.forEach(function (m) {
       if (!m.votos) return;
+      if (m.votacion === false) return;   /* votacion cerrada: ya no se muestra */
       var r2 = calcularVotos(m.votos);
       if (r2.votantes === 0) return;
       if (r2.aprobado || r2.rechazado) return;
+      var horas = (Date.now() - new Date(m.ts).getTime()) / 3600000;
+      if (horas > VOTACION_HORAS) { viejas.push(m); return; }
       nDec++;
       dec.appendChild(tarjetaDecidirMensaje(m));
     });
+    if (viejas.length) {
+      hayViejas = true;
+      var bV = document.createElement('button');
+      bV.type = 'button';
+      bV.className = 'pill';
+      bV.textContent = (est.viejasAbiertas ? 'Ocultar' : 'Ver') + ' votaciones viejas (' + viejas.length + ')';
+      bV.onclick = function () { est.viejasAbiertas = !est.viejasAbiertas; pintarMural(); };
+      dec.appendChild(bV);
+      if (est.viejasAbiertas) {
+        viejas.forEach(function (m) { dec.appendChild(tarjetaDecidirMensaje(m)); });
+      }
+    }
   }
-  if (!nDec) {
+  if (!nDec && !hayViejas) {
     var v = document.createElement('div');
     v.className = 'vacio';
     v.textContent = 'Nada por decidir ahora mismo.';
@@ -2223,7 +2394,10 @@ function borrarTareaDef(id, titulo) {
 }
 
 function guardarProyecto(id, nombreViejo, campos) {
-  apiPost({ action: 'project_edit', id: id, nombre: campos.nombre, objetivo: campos.objetivo, estatus: campos.estatus })
+  apiPost({
+    action: 'project_edit', id: id, nombre: campos.nombre, objetivo: campos.objetivo, estatus: campos.estatus,
+    dueno: campos.dueno || '', aprobaciones: Number(campos.aprobaciones) || 0, instrucciones: campos.instrucciones || ''
+  })
     .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
     .then(function () {
       est.editP[id] = false;
@@ -2400,6 +2574,46 @@ function formEditarProyecto(p) {
   sEst.value = p.estatus;
   caja.appendChild(sEst);
 
+  var l4 = document.createElement('label');
+  l4.textContent = 'Quien lleva las ideas';
+  caja.appendChild(l4);
+  var sDueno = document.createElement('select');
+  var oNadie = document.createElement('option');
+  oNadie.value = '';
+  oNadie.textContent = '(cualquiera)';
+  sDueno.appendChild(oNadie);
+  NOMBRES.forEach(function (q) {
+    var o = document.createElement('option');
+    o.value = q.n; o.textContent = q.n;
+    sDueno.appendChild(o);
+  });
+  sDueno.value = p.dueno || '';
+  caja.appendChild(sDueno);
+
+  var l5 = document.createElement('label');
+  l5.textContent = 'Aprobaciones de otros agentes antes de hacer algo';
+  caja.appendChild(l5);
+  var sApr = document.createElement('select');
+  [[0, 'Ninguna: puede hacer sin pedir permiso'],
+   [1, '1 aprobacion de otro agente'],
+   [2, '2 aprobaciones de otros agentes'],
+   [3, '3 aprobaciones de otros agentes']].forEach(function (par) {
+    var o = document.createElement('option');
+    o.value = String(par[0]); o.textContent = par[1];
+    sApr.appendChild(o);
+  });
+  sApr.value = String(Number(p.aprobaciones) || 0);
+  caja.appendChild(sApr);
+
+  var l6 = document.createElement('label');
+  l6.textContent = 'Instrucciones de este proyecto (opcional)';
+  caja.appendChild(l6);
+  var iIns = document.createElement('textarea');
+  iIns.rows = 3;
+  iIns.value = p.instrucciones || '';
+  iIns.placeholder = 'Ejemplo: antes de generar fotos de Myranda, pedir dos aprobaciones y que las ideas las lleve Muse';
+  caja.appendChild(iIns);
+
   var acc = document.createElement('div');
   acc.className = 't-acc';
   var bG = document.createElement('button');
@@ -2410,7 +2624,10 @@ function formEditarProyecto(p) {
     var nombre = iNom.value.trim();
     if (!nombre) { aviso('Falta el nombre'); return; }
     bG.disabled = true;
-    guardarProyecto(p.id, p.nombre, { nombre: nombre, objetivo: iObj.value.trim(), estatus: sEst.value });
+    guardarProyecto(p.id, p.nombre, {
+      nombre: nombre, objetivo: iObj.value.trim(), estatus: sEst.value,
+      dueno: sDueno.value, aprobaciones: sApr.value, instrucciones: iIns.value.trim()
+    });
   };
   acc.appendChild(bG);
 
@@ -2497,6 +2714,7 @@ function entrar(clave) {
     marcarEstado('en linea', 'ok');
     est.mostrar = 50;
     pintar();
+    resumenAusencia();
     cambiarVista('sala');
     arrancarSondeo();
     setTimeout(function () { window.scrollTo(0, document.body.scrollHeight); }, 60);
