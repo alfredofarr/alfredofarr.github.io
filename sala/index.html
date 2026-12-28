@@ -143,7 +143,8 @@
   .bit-proy{font-size:17px;font-weight:800;margin:18px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--negro);cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
   .bit-proy .flecha,.bit-cuenta .flecha{display:inline-block;width:14px;color:var(--suave);font-weight:400;flex:none}
   .bit-mas{margin-left:auto;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--linea);background:#fff;color:var(--suave);cursor:pointer}
-  .bit-item{display:flex;gap:8px;align-items:flex-start}
+  .bit-item{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #eef2f7}
+  .bit-item:last-child{border-bottom:0}
   .bit-item .txt{flex:1}
   .bit-edit{margin-left:auto;flex:none;font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid var(--linea);background:#fff;color:var(--suave);cursor:pointer}
   .bit-form{margin:6px 0 10px 12px;padding:10px;border:1px solid #c7d2fe;background:#eef2ff;border-radius:10px}
@@ -151,13 +152,28 @@
   .bit-proy:first-child{margin-top:2px}
   .bit-cuenta{font-size:14px;font-weight:700;margin:12px 0 2px;color:#1d4ed8;cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
   .bit-cuenta .sub{font-weight:400;color:var(--suave);font-size:12px}
-  .bit-fecha{font-size:12px;font-weight:700;color:var(--suave);margin:7px 0 3px;text-transform:none}
+  .bit-fecha{font-size:12px;font-weight:700;color:var(--suave);margin:9px 0 3px;text-transform:none;display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+  .bit-fecha .flecha{display:inline-block;width:12px;color:var(--suave);font-weight:400;flex:none}
+  .bit-fecha .n{font-weight:600}
   .bit-item{font-size:14px;margin:0 0 4px 12px;padding-left:10px;border-left:2px solid var(--linea);line-height:1.45}
   .bit-item .quien{font-size:11px;color:var(--suave)}
   .bit-vacio{font-size:12px;color:var(--suave);margin:0 0 2px 12px}
   .bit-viejas{margin-top:22px}
   .bit-viejas summary{font-size:12px;color:var(--suave);cursor:pointer}
   .bit-viejas .vieja{font-size:12px;color:var(--suave);margin:6px 0 0 8px;padding-left:8px;border-left:2px solid var(--linea)}
+  .mesa-meta{font-size:12px;color:var(--suave);margin-top:2px;line-height:1.35}
+  .mesa-item .tit{font-weight:600}
+  .mesa-item .est{font-size:11px;color:var(--suave)}
+  .mesa-tarea{display:flex;align-items:flex-start;gap:8px;padding:7px 0 6px;border-bottom:1px solid #eef2f7;cursor:pointer;user-select:none}
+  .mesa-tarea .flecha{display:inline-block;width:12px;color:var(--suave);flex:none;margin-top:2px}
+  .mesa-tarea .cuerpo{flex:1;min-width:0}
+  .mesa-tarea .tit{font-weight:600}
+  .mesa-tarea .n{font-weight:600;color:var(--suave);font-size:12px;margin-left:4px}
+  .mesa-recurso{background:#f8fafc;border:1px solid var(--linea);border-radius:10px;margin:6px 0 6px 12px;padding:8px 10px;display:block}
+  .mesa-recurso .nom{font-weight:600;font-size:13px}
+  .mesa-recurso .url{font-size:11px;color:var(--suave);word-break:break-all;margin-top:2px}
+  .mesa-recurso .acc{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+  .mesa-recurso .acc button{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--linea);background:#fff;color:#1d4ed8;cursor:pointer;font-weight:600}
   .aut b{font-weight:700}
   .editar label{display:block;font-size:11px;color:var(--suave);margin:6px 0 3px}
   .editar input,.editar textarea,.editar select{width:100%;padding:8px;border:1px solid var(--linea);border-radius:8px;font-size:14px;font-family:inherit;box-sizing:border-box}
@@ -274,21 +290,64 @@
     <div id="tareasVacio" class="vacio oculto">No hay tareas todavia.</div>
   </section>
 
-  <!-- ================= PROYECTOS ================= -->
+  <!-- ================= MESA (proyectos) ================= -->
   <section id="vista-proyectos" class="oculto">
     <div class="caja">
-      <h3>Nuevo proyecto</h3>
-      <label for="pNombre">Nombre</label>
-      <input id="pNombre" placeholder="Proyecto">
-      <label for="pObjetivo">Objetivo</label>
-      <textarea id="pObjetivo" rows="2" placeholder="Para que es"></textarea>
+      <h3>Anotar en la mesa</h3>
+      <p class="t-meta" style="margin-top:0">El desglose de cada proyecto: sus tareas y la meta u objetivo de cada una. Lo que ya se hizo se anota en la bitácora.</p>
+      <div class="fila">
+        <div>
+          <label for="mProyecto">Proyecto</label>
+          <select id="mProyecto"></select>
+        </div>
+        <div>
+          <label for="mCuenta">Plataforma o cuenta</label>
+          <select id="mCuenta"></select>
+        </div>
+      </div>
+      <label for="mTarea">Tarea</label>
+      <textarea id="mTarea" rows="2" placeholder="Ejemplo: ficha rostro y cuerpo"></textarea>
+      <label for="mMeta">Meta u objetivo</label>
+      <textarea id="mMeta" rows="2" placeholder="Para qué es, en una frase"></textarea>
+      <div class="fila">
+        <div>
+          <label for="mEnlaceNombre">Nombre del enlace</label>
+          <input id="mEnlaceNombre" placeholder="Ficha de Lety">
+        </div>
+        <div>
+          <label for="mEnlace">Enlace del recurso</label>
+          <input id="mEnlace" placeholder="https://drive.google.com/...">
+        </div>
+      </div>
       <div class="fila" style="margin-top:10px">
-        <div><button id="btnCrearProyecto" class="tomar" style="width:100%">Crear proyecto</button></div>
+        <div>
+          <label for="mPide">Quién lo pide</label>
+          <select id="mPide"></select>
+        </div>
+        <div style="display:flex;align-items:flex-end">
+          <button id="btnCrearMesa" class="tomar" style="width:100%">Anotar en la mesa</button>
+        </div>
       </div>
     </div>
 
-    <div id="listaProyectos"></div>
-    <div id="proyectosVacio" class="vacio oculto">No hay proyectos todavia.</div>
+    <div id="listaMesa"></div>
+    <div id="mesaVacio" class="vacio oculto">No hay tareas en la mesa todavía.</div>
+
+    <details class="bit-viejas">
+      <summary id="proyViejosSum">Proyectos anteriores y su autonomía</summary>
+      <div class="caja" style="margin-top:10px">
+        <h3>Nuevo proyecto</h3>
+        <label for="pNombre">Nombre</label>
+        <input id="pNombre" placeholder="Proyecto">
+        <label for="pObjetivo">Objetivo</label>
+        <textarea id="pObjetivo" rows="2" placeholder="Para que es"></textarea>
+        <div class="fila" style="margin-top:10px">
+          <div><button id="btnCrearProyecto" class="tomar" style="width:100%">Crear proyecto</button></div>
+        </div>
+      </div>
+      <div id="listaProyectos"></div>
+      <div id="proyectosVacio" class="vacio oculto">No hay proyectos todavia.</div>
+    </details>
   </section>
 
   <!-- ================= AGENTES ================= -->
@@ -366,7 +425,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v24';
+var VERSION = 'v25';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -426,6 +485,8 @@ var est = {
   resumenVisto: false,
   bitAbierto: {},
   bitEdit: null,
+  mesaAbierto: {},
+  mesaEdit: null,
   visto2: {},
   timer: null
 };
@@ -664,6 +725,7 @@ function resumenAusencia() {
 /* ---------- pintar ---------- */
 function editando() {
   if (est.bitEdit) return true;
+  if (est.mesaEdit) return true;
   var abierto = false;
   ['editT', 'editP'].forEach(function (k) {
     for (var id in est[k]) if (est[k][id]) abierto = true;
@@ -674,7 +736,8 @@ function editando() {
   if (a.tagName !== 'INPUT' && a.tagName !== 'TEXTAREA' && a.tagName !== 'SELECT') return false;
   var lt = document.getElementById('listaTareas');
   var lp = document.getElementById('listaProyectos');
-  return !!((lt && lt.contains(a)) || (lp && lp.contains(a)));
+  var lm = document.getElementById('listaMesa');
+  return !!((lt && lt.contains(a)) || (lp && lp.contains(a)) || (lm && lm.contains(a)));
 }
 
 function pintar() {
@@ -685,6 +748,7 @@ function pintar() {
   pintarContador();
   if (!editando()) {
     pintarTareas();
+    pintarMesa();
     pintarProyectos();
     pintarMural();
     pintarAgentes();
@@ -1779,9 +1843,11 @@ function pintarAgentes() {
 /* ---------- MURAL: el corcho ---------- */
 function irAProyecto(nombre) {
   est.abierto[nombre] = true;
+  est.mesaAbierto['p:' + nombre] = true;
+  guardarMesaAbierto();
   est.filtroMural = '';
   cambiarVista('proyectos');
-  pintarProyectos();
+  pintarMesa();
   aviso('Proyecto abierto: ' + nombre);
 }
 
@@ -2238,6 +2304,564 @@ function guardarEditBit() {
     .catch(function () { aviso('No se pudo guardar'); });
 }
 
+/* ---------- MESA: proyecto -> cuenta -> tarea -> recurso ---------- */
+function guardarMesaAbierto() {
+  try { localStorage.setItem('sala_mesa_abierto', JSON.stringify(est.mesaAbierto)); } catch (e) {}
+}
+
+function cargarMesaAbierto() {
+  try {
+    var g = JSON.parse(localStorage.getItem('sala_mesa_abierto') || '{}');
+    est.mesaAbierto = (g && typeof g === 'object') ? g : {};
+  } catch (e) { est.mesaAbierto = {}; }
+}
+
+function proyectosDeMesa() {
+  var lista = PROYECTOS_BIT.map(function (x) { return x.n; });
+  est.tareas.forEach(function (t) {
+    var p = String(t.proyecto || '').trim();
+    if (p && lista.indexOf(p) < 0) lista.push(p);
+  });
+  return lista;
+}
+
+function cuentasDeMesa(proyecto) {
+  var lista = [];
+  PROYECTOS_BIT.forEach(function (x) { if (x.n === proyecto) lista = x.cuentas.slice(); });
+  est.tareas.forEach(function (t) {
+    if (String(t.proyecto || '').trim() !== proyecto) return;
+    var c = String(t.cuenta || '').trim();
+    if (c && lista.indexOf(c) < 0) lista.push(c);
+  });
+  return lista;
+}
+
+function irAFormularioMesa(proy, cuenta) {
+  var sp = $('mProyecto'), st = $('mTarea');
+  if (sp) sp.value = proy || '';
+  llenarCuentasMesa(proy, cuenta);
+  if (st) { st.value = ''; st.placeholder = cuenta ? ('Qué falta en ' + cuenta) : ('Qué falta en ' + proy); }
+  var caja = sp ? sp.parentNode : null;
+  while (caja && caja.className && String(caja.className).indexOf('caja') < 0) caja = caja.parentNode;
+  if (caja && caja.scrollIntoView) caja.scrollIntoView({ block: 'start' });
+  if (st && st.focus) { try { st.focus({ preventScroll: true }); } catch (e) { st.focus(); } }
+}
+
+function llenarCuentasMesa(proyecto, actual) {
+  var sc = $('mCuenta');
+  if (!sc) return;
+  var lista = cuentasDeMesa(proyecto);
+  if (actual && lista.indexOf(actual) < 0) lista.push(actual);
+  sc.innerHTML = '';
+  var vacia = document.createElement('option');
+  vacia.value = '';
+  vacia.textContent = '(sin cuenta)';
+  sc.appendChild(vacia);
+  lista.forEach(function (c) {
+    var o = document.createElement('option');
+    o.value = c; o.textContent = c;
+    sc.appendChild(o);
+  });
+  sc.value = actual || '';
+}
+
+function descargaDe(u) {
+  var m = String(u || '').match(/\/file\/d\/([A-Za-z0-9_-]+)/);
+  if (m) return 'https://drive.google.com/uc?export=download&id=' + m[1];
+  m = String(u || '').match(/\/document\/d\/([A-Za-z0-9_-]+)/);
+  if (m) return 'https://docs.google.com/document/d/' + m[1] + '/export?format=docx';
+  m = String(u || '').match(/\/spreadsheets\/d\/([A-Za-z0-9_-]+)/);
+  if (m) return 'https://docs.google.com/spreadsheets/d/' + m[1] + '/export?format=xlsx';
+  return '';
+}
+
+function copiarEnlace(u) {
+  var txt = String(u || '');
+  var listo = function () { aviso('Enlace copiado'); };
+  var manual = function () {
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    if (ok) { aviso('Enlace copiado'); }
+    else { aviso('Copia el enlace de la ventana'); try { window.prompt('Copia el enlace', txt); } catch (e) {} }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    var hecho = false;
+    navigator.clipboard.writeText(txt).then(function () { hecho = true; listo(); }).catch(function () { if (!hecho) manual(); });
+    setTimeout(function () { if (!hecho) { hecho = true; manual(); } }, 500);
+  } else { manual(); }
+}
+
+function recursosDe(t) {
+  var r = (t && t.entregables) ? t.entregables.slice() : [];
+  return r;
+}
+
+function formEditarMesa(t) {
+  var e = est.mesaEdit || {};
+  var caja = document.createElement('div');
+  caja.className = 'bit-form';
+
+  var l0 = document.createElement('label');
+  l0.textContent = 'Tarea';
+  caja.appendChild(l0);
+  var ta = document.createElement('textarea');
+  ta.rows = 2;
+  ta.value = e.titulo || '';
+  ta.oninput = function () { est.mesaEdit.titulo = ta.value; };
+  caja.appendChild(ta);
+
+  var l0b = document.createElement('label');
+  l0b.textContent = 'Meta u objetivo';
+  caja.appendChild(l0b);
+  var tb = document.createElement('textarea');
+  tb.rows = 2;
+  tb.value = e.objetivo || '';
+  tb.oninput = function () { est.mesaEdit.objetivo = tb.value; };
+  caja.appendChild(tb);
+
+  var fila = document.createElement('div');
+  fila.className = 'fila';
+
+  var d1 = document.createElement('div');
+  var l1 = document.createElement('label');
+  l1.textContent = 'Proyecto';
+  d1.appendChild(l1);
+  var s1 = document.createElement('select');
+  proyectosDeMesa().forEach(function (n) {
+    var o = document.createElement('option');
+    o.value = n; o.textContent = n;
+    s1.appendChild(o);
+  });
+  s1.value = e.proyecto;
+  s1.onchange = function () {
+    est.mesaEdit.proyecto = s1.value;
+    var cs = cuentasDeMesa(s1.value);
+    est.mesaEdit.cuenta = cs.length ? cs[0] : '';
+    pintarMesa();
+  };
+  d1.appendChild(s1);
+  fila.appendChild(d1);
+
+  var d2 = document.createElement('div');
+  var l2 = document.createElement('label');
+  l2.textContent = 'Plataforma o cuenta';
+  d2.appendChild(l2);
+  var s2 = document.createElement('select');
+  var cs2 = cuentasDeMesa(e.proyecto);
+  if (e.cuenta && cs2.indexOf(e.cuenta) < 0) cs2.push(e.cuenta);
+  var o0 = document.createElement('option');
+  o0.value = ''; o0.textContent = '(sin cuenta)';
+  s2.appendChild(o0);
+  cs2.forEach(function (n) {
+    var o = document.createElement('option');
+    o.value = n; o.textContent = n;
+    s2.appendChild(o);
+  });
+  s2.value = e.cuenta || '';
+  s2.onchange = function () { est.mesaEdit.cuenta = s2.value; };
+  d2.appendChild(s2);
+  fila.appendChild(d2);
+
+  var d3 = document.createElement('div');
+  var l3 = document.createElement('label');
+  l3.textContent = 'Estatus';
+  d3.appendChild(l3);
+  var s3 = document.createElement('select');
+  ESTATUS.forEach(function (n) {
+    var o = document.createElement('option');
+    o.value = n; o.textContent = n;
+    s3.appendChild(o);
+  });
+  s3.value = e.estatus || 'pendiente';
+  s3.onchange = function () { est.mesaEdit.estatus = s3.value; };
+  d3.appendChild(s3);
+  fila.appendChild(d3);
+
+  caja.appendChild(fila);
+
+  var l4 = document.createElement('label');
+  l4.textContent = 'Agregar un enlace a esta tarea';
+  caja.appendChild(l4);
+  var fila2 = document.createElement('div');
+  fila2.className = 'fila';
+  var d4 = document.createElement('div');
+  var i4 = document.createElement('input');
+  i4.placeholder = 'Nombre del enlace';
+  i4.value = e.enlaceNombre || '';
+  i4.oninput = function () { est.mesaEdit.enlaceNombre = i4.value; };
+  d4.appendChild(i4);
+  fila2.appendChild(d4);
+  var d5 = document.createElement('div');
+  var i5 = document.createElement('input');
+  i5.placeholder = 'https://drive.google.com/...';
+  i5.value = e.enlace || '';
+  i5.oninput = function () { est.mesaEdit.enlace = i5.value; };
+  d5.appendChild(i5);
+  fila2.appendChild(d5);
+  caja.appendChild(fila2);
+
+  var acc = document.createElement('div');
+  acc.className = 't-acc';
+  var bG = document.createElement('button');
+  bG.type = 'button';
+  bG.className = 'tomar';
+  bG.textContent = 'Guardar cambios';
+  bG.onclick = function () { guardarEditMesa(); };
+  acc.appendChild(bG);
+  var bC = document.createElement('button');
+  bC.type = 'button';
+  bC.className = 'pill';
+  bC.textContent = 'Cancelar';
+  bC.onclick = function () { est.mesaEdit = null; pintarMesa(); };
+  acc.appendChild(bC);
+  caja.appendChild(acc);
+
+  return caja;
+}
+
+function guardarEditMesa() {
+  var e = est.mesaEdit;
+  if (!e) return;
+  var tit = String(e.titulo || '').trim();
+  if (!tit) { aviso('Falta la tarea'); return; }
+  if (!e.proyecto) { aviso('Falta el proyecto'); return; }
+  var id = e.id;
+  apiPost({
+    action: 'task_edit', id: id, titulo: tit,
+    objetivo: String(e.objetivo || '').trim(),
+    proyecto: e.proyecto, cuenta: e.cuenta || '',
+    estatus: e.estatus || 'pendiente'
+  })
+    .then(function () {
+      var u = String(e.enlace || '').trim();
+      if (!u) return null;
+      return apiPost({ action: 'task_link', id: id, nombre: String(e.enlaceNombre || '').trim() || 'Enlace', url: u });
+    })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
+    .then(function () { est.mesaEdit = null; return refrescar(); })
+    .then(function () { aviso('Tarea actualizada'); })
+    .catch(function () { aviso('No se pudo guardar'); });
+}
+
+function crearMesa() {
+  var tit = $('mTarea').value.trim();
+  var meta = $('mMeta').value.trim();
+  var proy = $('mProyecto').value;
+  var cuenta = $('mCuenta').value;
+  var enlace = $('mEnlace') ? $('mEnlace').value.trim() : '';
+  var enlaceNom = $('mEnlaceNombre') ? $('mEnlaceNombre').value.trim() : '';
+  if (!tit) { aviso('Falta la tarea'); return; }
+  if (!proy) { aviso('Falta el proyecto'); return; }
+  apiPost({
+    action: 'task_new', titulo: tit, objetivo: meta,
+    proyecto: proy, cuenta: cuenta, pide: $('mPide').value || est.nombre || 'Freddy'
+  })
+    .then(function (r) {
+      var id = (r && r.tarea && r.tarea.id) ? r.tarea.id : '';
+      if (enlace && id) return apiPost({ action: 'task_link', id: id, nombre: enlaceNom || 'Enlace', url: enlace });
+      return null;
+    })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
+    .then(function () {
+      $('mTarea').value = ''; $('mMeta').value = '';
+      if ($('mEnlace')) $('mEnlace').value = '';
+      if ($('mEnlaceNombre')) $('mEnlaceNombre').value = '';
+      return refrescar();
+    })
+    .then(function () { aviso('Anotado en la mesa'); })
+    .catch(function () { aviso('No se pudo guardar'); });
+}
+
+function filaRecurso(r) {
+  var caja = document.createElement('div');
+  caja.className = 'mesa-recurso';
+  var nom = document.createElement('div');
+  nom.className = 'nom';
+  nom.textContent = String(r.t || 'Enlace');
+  caja.appendChild(nom);
+  var url = document.createElement('div');
+  url.className = 'url';
+  url.textContent = String(r.u || '');
+  caja.appendChild(url);
+  var acc = document.createElement('div');
+  acc.className = 'acc';
+  var bA = document.createElement('button');
+  bA.type = 'button';
+  bA.textContent = 'Abrir';
+  bA.onclick = function (ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    window.open(r.u, '_blank');
+  };
+  acc.appendChild(bA);
+  var bC = document.createElement('button');
+  bC.type = 'button';
+  bC.textContent = 'Copiar enlace';
+  bC.onclick = function (ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    copiarEnlace(r.u);
+  };
+  acc.appendChild(bC);
+  var d = descargaDe(r.u);
+  if (d) {
+    var bD = document.createElement('button');
+    bD.type = 'button';
+    bD.textContent = 'Descargar';
+    bD.onclick = function (ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      window.open(d, '_blank');
+    };
+    acc.appendChild(bD);
+  }
+  caja.appendChild(acc);
+  return caja;
+}
+
+function pintarMesa() {
+  var cont = $('listaMesa');
+  if (!cont) return;
+  cont.innerHTML = '';
+  var vacio = $('mesaVacio');
+  if (vacio) vacio.classList.toggle('oculto', est.tareas.length > 0);
+
+  /* formulario: proyectos, cuentas y quien pide */
+  var sp = $('mProyecto');
+  if (sp && !sp.options.length) {
+    proyectosDeMesa().forEach(function (n) {
+      var o = document.createElement('option');
+      o.value = n; o.textContent = n;
+      sp.appendChild(o);
+    });
+    sp.onchange = function () { llenarCuentasMesa(sp.value, ''); };
+    llenarCuentasMesa(sp.value, '');
+  }
+  var spide = $('mPide');
+  if (spide && !spide.options.length) {
+    NOMBRES.forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.n; o.textContent = p.n;
+      spide.appendChild(o);
+    });
+    if (est.nombre) spide.value = est.nombre;
+  }
+
+  /* arbol proyecto -> cuenta -> tareas */
+  var nombresProy = PROYECTOS_BIT.map(function (x) { return x.n; });
+  var canon = function (nombre, lista) {
+    var k = sinAcentos(nombre);
+    for (var i = 0; i < lista.length; i++) if (sinAcentos(lista[i]) === k) return lista[i];
+    return nombre;
+  };
+  var arbol = {};
+  var sin = [];
+  est.tareas.forEach(function (t) {
+    var p = String(t.proyecto || '').trim();
+    if (!p) { sin.push(t); return; }
+    p = canon(p, nombresProy);
+    var c = String(t.cuenta || '').trim() || 'sin cuenta';
+    var def = null;
+    PROYECTOS_BIT.forEach(function (x) { if (x.n === p) def = x; });
+    if (def) c = canon(c, def.cuentas);
+    if (!arbol[p]) arbol[p] = {};
+    if (!arbol[p][c]) arbol[p][c] = [];
+    arbol[p][c].push(t);
+  });
+
+  PROYECTOS_BIT.forEach(function (p) {
+    if (!arbol[p.n]) arbol[p.n] = {};
+    p.cuentas.forEach(function (c) { if (!arbol[p.n][c]) arbol[p.n][c] = []; });
+  });
+  var conocidos = PROYECTOS_BIT.map(function (p) { return p.n; });
+  var extras = [];
+  Object.keys(arbol).forEach(function (p) { if (conocidos.indexOf(p) < 0) extras.push(p); });
+
+  var abiertoDe = function (clave, porDefecto) {
+    if (Object.prototype.hasOwnProperty.call(est.mesaAbierto, clave)) return !!est.mesaAbierto[clave];
+    return !!porDefecto;
+  };
+  var alternarMesa = function (clave, valor) {
+    est.mesaAbierto[clave] = !valor;
+    guardarMesaAbierto();
+    pintarMesa();
+  };
+
+  conocidos.concat(extras).forEach(function (p) {
+    var claveP = 'p:' + p;
+    var total = 0;
+    Object.keys(arbol[p]).forEach(function (c) { total += arbol[p][c].length; });
+    var abiertoP = abiertoDe(claveP, false);
+
+    var h = document.createElement('div');
+    h.className = 'bit-proy';
+    var fl = document.createElement('span');
+    fl.className = 'flecha';
+    fl.textContent = abiertoP ? '\u25be' : '\u25b8';
+    h.appendChild(fl);
+    h.appendChild(document.createTextNode(p + ' (' + total + ')'));
+    var bMas = document.createElement('button');
+    bMas.type = 'button';
+    bMas.className = 'bit-mas';
+    bMas.textContent = '+ anotar';
+    bMas.title = 'Anotar una tarea en ' + p;
+    bMas.onclick = function (ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      irAFormularioMesa(p, '');
+    };
+    h.appendChild(bMas);
+    h.onclick = function () { alternarMesa(claveP, abiertoP); };
+    cont.appendChild(h);
+    if (!abiertoP) return;
+
+    var definido = null;
+    PROYECTOS_BIT.forEach(function (x) { if (x.n === p) definido = x; });
+    var ordenadas = definido ? definido.cuentas.slice() : [];
+    Object.keys(arbol[p]).forEach(function (c) {
+      if (ordenadas.indexOf(c) < 0) ordenadas.push(c);
+    });
+
+    if (!ordenadas.length) {
+      var vp = document.createElement('div');
+      vp.className = 'bit-vacio';
+      vp.textContent = 'Sin tareas todavía.';
+      cont.appendChild(vp);
+      return;
+    }
+
+    ordenadas.forEach(function (c) {
+      var claveC = 'c:' + p + '|' + c;
+      var lista = arbol[p][c] || [];
+      var abiertaC = abiertoDe(claveC, false);
+
+      var ch = document.createElement('div');
+      ch.className = 'bit-cuenta';
+      var flc = document.createElement('span');
+      flc.className = 'flecha';
+      flc.textContent = abiertaC ? '\u25be' : '\u25b8';
+      ch.appendChild(flc);
+      ch.appendChild(document.createTextNode(c + ' (' + lista.length + ')'));
+      var bMasC = document.createElement('button');
+      bMasC.type = 'button';
+      bMasC.className = 'bit-mas';
+      bMasC.textContent = '+ anotar';
+      bMasC.title = 'Anotar una tarea en ' + c;
+      bMasC.onclick = function (ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        irAFormularioMesa(p, c);
+      };
+      ch.appendChild(bMasC);
+      ch.onclick = function () { alternarMesa(claveC, abiertaC); };
+      cont.appendChild(ch);
+
+      if (!abiertaC) return;
+      if (!lista.length) {
+        var ve = document.createElement('div');
+        ve.className = 'bit-vacio';
+        ve.textContent = 'Sin tareas todavía.';
+        cont.appendChild(ve);
+        return;
+      }
+
+      lista.slice().sort(function (a, b) {
+        return String(b.fecha || '').localeCompare(String(a.fecha || ''));
+      }).forEach(function (t) {
+        var claveT = 't:' + p + '|' + c + '|' + t.id;
+        var recs = recursosDe(t);
+        var abiertaT = abiertoDe(claveT, false);
+
+        var cab = document.createElement('div');
+        cab.className = 'mesa-tarea';
+        var flt = document.createElement('span');
+        flt.className = 'flecha';
+        flt.textContent = abiertaT ? '\u25be' : '\u25b8';
+        cab.appendChild(flt);
+        var cuerpo = document.createElement('span');
+        cuerpo.className = 'cuerpo';
+        var ti = document.createElement('span');
+        ti.className = 'tit';
+        ti.textContent = String(t.titulo || '').trim();
+        cuerpo.appendChild(ti);
+        var nn = document.createElement('span');
+        nn.className = 'n';
+        nn.textContent = '(' + recs.length + ')';
+        cuerpo.appendChild(nn);
+        if (t.objetivo) {
+          var mt = document.createElement('div');
+          mt.className = 'mesa-meta';
+          mt.textContent = 'Meta: ' + String(t.objetivo).trim();
+          cuerpo.appendChild(mt);
+        }
+        var est2 = document.createElement('div');
+        est2.className = 'est mesa-meta';
+        est2.textContent = String(t.estatus || 'pendiente') + '  \u00b7  tiene: ' + (t.asignado || t.toma || 'nadie');
+        cuerpo.appendChild(est2);
+        cab.appendChild(cuerpo);
+        var be = document.createElement('button');
+        be.type = 'button';
+        be.className = 'bit-edit';
+        be.textContent = 'Editar';
+        be.title = 'Cambiar la tarea, agregar un enlace o moverla de proyecto o cuenta';
+        be.onclick = function (ev) {
+          if (ev && ev.stopPropagation) ev.stopPropagation();
+          est.mesaEdit = {
+            id: t.id,
+            titulo: String(t.titulo || ''),
+            objetivo: String(t.objetivo || ''),
+            proyecto: p,
+            cuenta: (c === 'sin cuenta' ? '' : c),
+            estatus: String(t.estatus || 'pendiente'),
+            enlace: '',
+            enlaceNombre: ''
+          };
+          est.mesaAbierto[claveT] = true;
+          pintarMesa();
+        };
+        cab.appendChild(be);
+        cab.onclick = function () { alternarMesa(claveT, abiertaT); };
+        cont.appendChild(cab);
+
+        if (est.mesaEdit && String(est.mesaEdit.id) === String(t.id)) {
+          cont.appendChild(formEditarMesa(t));
+          return;
+        }
+        if (!abiertaT) return;
+        if (!recs.length) {
+          var vr = document.createElement('div');
+          vr.className = 'bit-vacio';
+          vr.textContent = 'Sin enlace todavía. Usa Editar para agregarlo.';
+          cont.appendChild(vr);
+          return;
+        }
+        recs.forEach(function (r) { cont.appendChild(filaRecurso(r)); });
+      });
+    });
+  });
+
+  /* tareas viejas sin proyecto: se guardan, pero aparte y cerrado */
+  if (sin.length) {
+    var det = document.createElement('details');
+    det.className = 'bit-viejas';
+    var sum = document.createElement('summary');
+    sum.textContent = 'Tareas sin proyecto (' + sin.length + ')';
+    det.appendChild(sum);
+    sin.forEach(function (t) {
+      var d = document.createElement('div');
+      d.className = 'vieja';
+      d.textContent = fechaDeBit(t) + '  \u00b7 ' + String(t.titulo || '').trim();
+      det.appendChild(d);
+    });
+    cont.appendChild(det);
+  }
+
+  var sumP = $('proyViejosSum');
+  if (sumP) sumP.textContent = 'Proyectos anteriores y su autonomía (' + est.proyectos.length + ')';
+}
+
 function pintarBitacora() {
   var cont = $('listaBitacora');
   if (!cont) return;
@@ -2429,10 +3053,22 @@ function pintarBitacora() {
         return (isNaN(tb) ? 0 : tb) - (isNaN(ta) ? 0 : ta);
       });
       fechas.forEach(function (fe) {
+        var claveF = 'f:' + p + '|' + c + '|' + fe;
+        var abiertaF = abiertoDe(claveF, true);
         var fh = document.createElement('div');
         fh.className = 'bit-fecha';
-        fh.textContent = fe;
+        var flf = document.createElement('span');
+        flf.className = 'flecha';
+        flf.textContent = abiertaF ? '\u25be' : '\u25b8';
+        fh.appendChild(flf);
+        fh.appendChild(document.createTextNode(fe + ' '));
+        var nf = document.createElement('span');
+        nf.className = 'n';
+        nf.textContent = '(' + arbol[p][c][fe].length + ')';
+        fh.appendChild(nf);
+        fh.onclick = function () { alternarBit(claveF, abiertaF); };
         cont.appendChild(fh);
+        if (!abiertaF) return;
         arbol[p][c][fe].forEach(function (b) {
           if (est.bitEdit && String(est.bitEdit.id) === String(b.id)) {
             cont.appendChild(formEditarBit(b));
@@ -3118,6 +3754,7 @@ function entrar(clave) {
     marcarEstado('en linea', 'ok');
     est.mostrar = 50;
     cargarBitAbierto();
+  cargarMesaAbierto();
     pintar();
     resumenAusencia();
     cambiarVista('sala');
@@ -3236,6 +3873,7 @@ function iniciar() {
   };
   $('btnCrearTarea').onclick = crearTarea;
   $('btnCrearBitacora').onclick = crearBitacora;
+  $('btnCrearMesa').onclick = crearMesa;
   $('btnCrearProyecto').onclick = crearProyecto;
   $('texto').addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); }
