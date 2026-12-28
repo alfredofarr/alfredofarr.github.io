@@ -140,6 +140,17 @@
   #resumen ul{margin:0;padding-left:18px;font-size:13px;line-height:1.5}
   #resumen .acc{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
   .aut{font-size:11px;background:#f1f5f9;border:1px solid var(--linea);border-radius:999px;padding:2px 8px;color:#334155}
+  .bit-proy{font-size:17px;font-weight:800;margin:18px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--negro)}
+  .bit-proy:first-child{margin-top:2px}
+  .bit-cuenta{font-size:14px;font-weight:700;margin:12px 0 2px;color:#1d4ed8}
+  .bit-cuenta .sub{font-weight:400;color:var(--suave);font-size:12px}
+  .bit-fecha{font-size:12px;font-weight:700;color:var(--suave);margin:7px 0 3px;text-transform:none}
+  .bit-item{font-size:14px;margin:0 0 4px 12px;padding-left:10px;border-left:2px solid var(--linea);line-height:1.45}
+  .bit-item .quien{font-size:11px;color:var(--suave)}
+  .bit-vacio{font-size:12px;color:var(--suave);margin:0 0 2px 12px}
+  .bit-viejas{margin-top:22px}
+  .bit-viejas summary{font-size:12px;color:var(--suave);cursor:pointer}
+  .bit-viejas .vieja{font-size:12px;color:var(--suave);margin:6px 0 0 8px;padding-left:8px;border-left:2px solid var(--linea)}
   .aut b{font-weight:700}
   .editar label{display:block;font-size:11px;color:var(--suave);margin:6px 0 3px}
   .editar input,.editar textarea,.editar select{width:100%;padding:8px;border:1px solid var(--linea);border-radius:8px;font-size:14px;font-family:inherit;box-sizing:border-box}
@@ -286,31 +297,38 @@
   <section id="vista-bitacora" class="oculto">
     <div class="caja">
       <h3>Nueva entrada de bitácora</h3>
-      <label for="bDecision">Decisión</label>
-      <textarea id="bDecision" rows="3" placeholder="Qué se decidió"></textarea>
+      <p class="t-meta" style="margin-top:0">Solo lo que se hizo, se completó o se trabajó en el día. Nada de pendientes ni de planes.</p>
       <div class="fila">
         <div>
-          <label for="bToma">Quién la tomó</label>
-          <select id="bToma"></select>
+          <label for="bProyecto">Proyecto</label>
+          <input id="bProyecto" list="bProyectos" placeholder="Redes sociales">
+          <datalist id="bProyectos"></datalist>
         </div>
+        <div>
+          <label for="bCuenta">Plataforma o cuenta</label>
+          <input id="bCuenta" list="bCuentas" placeholder="myranda">
+          <datalist id="bCuentas"></datalist>
+        </div>
+      </div>
+      <div class="fila">
         <div>
           <label for="bFecha">Fecha</label>
           <input id="bFecha" type="date">
         </div>
-      </div>
-      <div class="fila" style="margin-top:10px">
         <div>
-          <label for="bRef">Tarea relacionada (opcional)</label>
-          <select id="bRef"></select>
+          <label for="bToma">Quién lo anota</label>
+          <select id="bToma"></select>
         </div>
       </div>
+      <label for="bHecho">Lo realizado</label>
+      <textarea id="bHecho" rows="3" placeholder="Ejemplo: carrusel del jacuzzi y 2 historias"></textarea>
       <div class="fila" style="margin-top:10px">
         <div><button id="btnCrearBitacora" class="tomar" style="width:100%">Guardar en bitácora</button></div>
       </div>
     </div>
 
     <div id="listaBitacora"></div>
-    <div id="bitacoraVacio" class="vacio oculto">No hay entradas todavía.</div>
+    <div id="bitacoraVacio" class="vacio oculto">No hay nada anotado todavía.</div>
   </section>
 
   <div id="compositor">
@@ -341,7 +359,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v20';
+var VERSION = 'v21';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -355,6 +373,15 @@ function todosLosNombres() {
   return NOMBRES.map(function (p) { return p.n; });
 }
 var ESTATUS = ['pendiente', 'en curso', 'hecha', 'bloqueada'];
+/* Proyectos y secciones que confirmo Freddy el 28-dic. Se usan igual en la bitacora y en la mesa. */
+var PROYECTOS_BIT = [
+  { n: 'Redes sociales', cuentas: ['myranda', 'somosfarr instagram', 'somosfarr facebook', 'freddy personal'] },
+  { n: 'somosfarr.com', cuentas: ['fitness', 'novelas', 'cuentos'] },
+  { n: 'Novela Myranda', cuentas: ['por capítulo', 'portada', 'imágenes', 'otros'] },
+  { n: 'FARR Noticias', cuentas: [] },
+  { n: 'FARR Records', cuentas: [] },
+  { n: 'FARR Life', cuentas: ['cada libro hecho o empezado'] }
+];
 var CLASE_EST = { 'pendiente': 'pendiente', 'en curso': 'encurso', 'hecha': 'hecha', 'bloqueada': 'bloqueada' };
 /* ===================================================================== */
 
@@ -2026,6 +2053,26 @@ function pintarMural() {
   lista.forEach(function (t) { pen.appendChild(tarjetaPendiente(t)); });
 }
 
+function fechaDeBit(b) {
+  var d = new Date(b.fecha);
+  if (isNaN(d)) return String(b.fecha || '').slice(0, 10);
+  return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+}
+
+function proyectoDeBit(b) { return String(b.proyecto || '').trim(); }
+function cuentaDeBit(b) { return String(b.cuenta || '').trim(); }
+
+function llenarDatalist(id, valores) {
+  var dl = $(id);
+  if (!dl) return;
+  dl.innerHTML = '';
+  valores.forEach(function (v) {
+    var o = document.createElement('option');
+    o.value = v;
+    dl.appendChild(o);
+  });
+}
+
 function pintarBitacora() {
   var cont = $('listaBitacora');
   if (!cont) return;
@@ -2043,63 +2090,177 @@ function pintarBitacora() {
   }
   if (sel && est.nombre) sel.value = est.nombre;
 
-  var selR = $('bRef');
-  if (selR) {
-    var antesR = selR.value;
-    selR.innerHTML = '';
-    var oN = document.createElement('option');
-    oN.value = ''; oN.textContent = '(ninguna)';
-    selR.appendChild(oN);
-    est.tareas.forEach(function (t) {
-      var o = document.createElement('option');
-      o.value = t.id; o.textContent = t.titulo;
-      selR.appendChild(o);
-    });
-    if (antesR) selR.value = antesR;
-  }
-
   var f = $('bFecha');
   if (f && !f.value) {
     var hoy = new Date();
     f.value = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
   }
 
+  /* sugerencias: los proyectos confirmados, los de la mesa y lo que ya se anoto */
+  var proys = [];
+  PROYECTOS_BIT.forEach(function (p) { proys.push(p.n); });
+  est.proyectos.forEach(function (p) { if (proys.indexOf(p.nombre) < 0) proys.push(p.nombre); });
   est.bitacora.forEach(function (b) {
-    var art = document.createElement('article');
-    art.className = 'tarea';
-    var cab = document.createElement('div');
-    cab.className = 't-cab';
-    cab.innerHTML = '<strong>' + escapar(b.decision.slice(0, 90)) + '</strong>';
-    art.appendChild(cab);
-    var meta = document.createElement('div');
-    meta.className = 't-meta';
-    var d = new Date(b.fecha);
-    var f2 = isNaN(d) ? b.fecha : (String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear());
-    var relT = '';
-    if (b.ref) {
-      var tt = null;
-      est.tareas.forEach(function (x) { if (String(x.id) === String(b.ref)) tt = x; });
-      relT = '  ·  tarea: ' + (tt ? tt.titulo : '(borrada)');
-    }
-    meta.textContent = f2 + '  ·  la tomó: ' + (b.toma || '-') + relT;
-    art.appendChild(meta);
-    var txt = document.createElement('div');
-    txt.className = 't-obj';
-    txt.textContent = b.decision;
-    art.appendChild(txt);
-    cont.appendChild(art);
+    var p = proyectoDeBit(b);
+    if (p && proys.indexOf(p) < 0) proys.push(p);
   });
+  llenarDatalist('bProyectos', proys);
+
+  var cuentas = [];
+  PROYECTOS_BIT.forEach(function (p) {
+    p.cuentas.forEach(function (c) { if (cuentas.indexOf(c) < 0) cuentas.push(c); });
+  });
+  est.bitacora.forEach(function (b) {
+    var c = cuentaDeBit(b);
+    if (c && cuentas.indexOf(c) < 0) cuentas.push(c);
+  });
+  llenarDatalist('bCuentas', cuentas);
+
+  /* arbol: proyecto -> cuenta -> fecha -> hechos */
+  var arbol = {};
+  var orden = [];
+  var sin = [];
+  est.bitacora.forEach(function (b) {
+    var p = proyectoDeBit(b);
+    if (!p) { sin.push(b); return; }
+    var c = cuentaDeBit(b) || 'sin cuenta';
+    var fe = fechaDeBit(b);
+    if (!arbol[p]) { arbol[p] = {}; orden.push(p); }
+    if (!arbol[p][c]) arbol[p][c] = {};
+    if (!arbol[p][c][fe]) arbol[p][c][fe] = [];
+    arbol[p][c][fe].push(b);
+  });
+
+  var ultimoDe = function (p) {
+    var max = 0;
+    est.bitacora.forEach(function (b) {
+      if (proyectoDeBit(b) !== p) return;
+      var t = new Date(b.fecha).getTime();
+      if (!isNaN(t) && t > max) max = t;
+    });
+    return max;
+  };
+  orden.sort(function (a, b) { return ultimoDe(b) - ultimoDe(a); });
+
+  /* los proyectos y secciones que confirmo Freddy se muestran siempre, en su orden, aunque esten vacios */
+  PROYECTOS_BIT.forEach(function (p) {
+    if (!arbol[p.n]) arbol[p.n] = {};
+    p.cuentas.forEach(function (c) { if (!arbol[p.n][c]) arbol[p.n][c] = {}; });
+  });
+  var conocidos = PROYECTOS_BIT.map(function (p) { return p.n; });
+  var extras = orden.filter(function (p) { return conocidos.indexOf(p) < 0; });
+  var ordenFinal = conocidos.concat(extras);
+
+  ordenFinal.forEach(function (p) {
+    var h = document.createElement('div');
+    h.className = 'bit-proy';
+    h.textContent = p;
+    cont.appendChild(h);
+
+    var definido = null;
+    PROYECTOS_BIT.forEach(function (x) { if (x.n === p) definido = x; });
+    var ordenadas = definido ? definido.cuentas.slice() : [];
+    Object.keys(arbol[p]).forEach(function (c) {
+      if (ordenadas.indexOf(c) < 0) ordenadas.push(c);
+    });
+
+    if (!ordenadas.length) {
+      var vp = document.createElement('div');
+      vp.className = 'bit-vacio';
+      vp.textContent = 'Sin nada anotado todavia.';
+      cont.appendChild(vp);
+      return;
+    }
+
+    var cuentasP = ordenadas;
+    var posCuenta = function (c) {
+      var i = ordenadas.indexOf(c);
+      return i < 0 ? 99 : i;
+    };
+    cuentasP.sort(function (a, b) {
+      var pa = posCuenta(a), pb = posCuenta(b);
+      if (pa !== pb) return pa - pb;
+      return a.localeCompare(b);
+    });
+    cuentasP.forEach(function (c) {
+      var ch = document.createElement('div');
+      ch.className = 'bit-cuenta';
+      ch.textContent = c;
+      var n = 0;
+      Object.keys(arbol[p][c]).forEach(function (k) { n += arbol[p][c][k].length; });
+      if (n > 0) {
+        var sub = document.createElement('span');
+        sub.className = 'sub';
+        sub.textContent = '  (' + n + (n === 1 ? ' hecho' : ' hechos') + ')';
+        ch.appendChild(sub);
+      }
+      cont.appendChild(ch);
+
+      if (!Object.keys(arbol[p][c]).length) {
+        var ve = document.createElement('div');
+        ve.className = 'bit-vacio';
+        ve.textContent = 'Sin nada anotado todavia.';
+        cont.appendChild(ve);
+        return;
+      }
+
+      var fechas = Object.keys(arbol[p][c]).sort(function (a, b) {
+        var ta = new Date(a.split('/').reverse().join('-')).getTime();
+        var tb = new Date(b.split('/').reverse().join('-')).getTime();
+        return (isNaN(tb) ? 0 : tb) - (isNaN(ta) ? 0 : ta);
+      });
+      fechas.forEach(function (fe) {
+        var fh = document.createElement('div');
+        fh.className = 'bit-fecha';
+        fh.textContent = fe;
+        cont.appendChild(fh);
+        arbol[p][c][fe].forEach(function (b) {
+          var it = document.createElement('div');
+          it.className = 'bit-item';
+          it.textContent = String(b.decision || '').trim();
+          if (b.toma) {
+            var q = document.createElement('span');
+            q.className = 'quien';
+            q.textContent = '  · ' + b.toma;
+            it.appendChild(q);
+          }
+          cont.appendChild(it);
+        });
+      });
+    });
+  });
+
+  /* lo que se anoto antes de las secciones: se guarda, pero aparte y cerrado */
+  if (sin.length) {
+    var det = document.createElement('details');
+    det.className = 'bit-viejas';
+    var sum = document.createElement('summary');
+    sum.textContent = 'Entradas viejas sin proyecto (' + sin.length + ')';
+    det.appendChild(sum);
+    sin.forEach(function (b) {
+      var d = document.createElement('div');
+      d.className = 'vieja';
+      d.textContent = fechaDeBit(b) + ' · ' + String(b.decision || '').trim();
+      det.appendChild(d);
+    });
+    cont.appendChild(det);
+  }
 }
 
 function crearBitacora() {
-  var decision = $('bDecision').value.trim();
-  if (!decision) { aviso('Falta la decisión'); return; }
+  var hecho = $('bHecho').value.trim();
+  var proyecto = $('bProyecto').value.trim();
+  var cuenta = $('bCuenta').value.trim();
+  if (!hecho) { aviso('Falta lo que se hizo'); return; }
+  if (!proyecto) { aviso('Falta el proyecto'); return; }
   var fecha = $('bFecha').value ? new Date($('bFecha').value + 'T12:00:00').toISOString() : '';
-  var refBit = $('bRef') ? $('bRef').value : '';
-  apiPost({ action: 'bit_new', decision: decision, toma: $('bToma').value || est.nombre || 'Freddy', fecha: fecha, ref: refBit })
+  apiPost({
+    action: 'bit_new', decision: hecho, proyecto: proyecto, cuenta: cuenta,
+    toma: $('bToma').value || est.nombre || 'Freddy', fecha: fecha
+  })
     .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
-    .then(function () { $('bDecision').value = ''; if ($('bRef')) $('bRef').value = ''; return refrescar(); })
-    .then(function () { aviso('Guardado en bitácora'); })
+    .then(function () { $('bHecho').value = ''; return refrescar(); })
+    .then(function () { aviso('Anotado en bitácora'); })
     .catch(function () { aviso('No se pudo guardar'); });
 }
 
@@ -2138,7 +2299,7 @@ function pintarEjemplos() {
     '  -d \'{"k":"CLAVE","action":"comment","id":"ID-TAREA","name":"Cue","text":"De acuerdo"}\'\n\n' +
     'GUARDAR EN BITACORA (fecha opcional, si no es hoy):\n' +
     'curl -s -X POST "' + u + '" -H "Content-Type: text/plain" \\\n' +
-    '  -d \'{"k":"CLAVE","action":"bit_new","decision":"Se aprueba la sala nueva","toma":"Freddy","fecha":"2026-12-26"}\'\n\n' +
+    '  -d \'{"k":"CLAVE","action":"bit_new","proyecto":"Redes sociales","cuenta":"myranda","decision":"Carrusel del jacuzzi y 2 historias","toma":"Freddy","fecha":"2026-12-28"}\'\n\n' +
     'MARCARSE EN VIVO (o salir con on:false):\n' +
     'curl -s -X POST "' + u + '" -H "Content-Type: text/plain" \\\n' +
     '  -d \'{"k":"CLAVE","action":"presence","name":"Instinct","on":true}\'\n\n' +
