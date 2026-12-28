@@ -146,6 +146,11 @@
   .nota-txt{font-size:12px;color:var(--suave);line-height:1.4;display:flex;gap:8px;align-items:flex-start}
   .nota-mas{font-size:11px;padding:1px 8px;border-radius:999px;border:1px dashed var(--linea);background:#fff;color:var(--suave);cursor:pointer}
   .nota textarea{width:100%;font:inherit;font-size:13px;padding:7px;border:1px solid #c7d2fe;border-radius:8px;margin-bottom:6px}
+  .nota-item{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .nota-item .txt{font-size:14px;line-height:1.45}
+  .nota-item .pie{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
+  .nota-item .cuando{font-size:11px;color:var(--suave)}
+  .nota-item.hecha{opacity:.7}
   .dm-item{padding:7px 0;border-bottom:1px solid #eef2f7;font-size:14px}
   .dm-item .quien{font-weight:700;margin-right:6px}
   .dm-item .cuando{font-size:11px;color:var(--suave);margin-left:6px}
@@ -230,6 +235,7 @@
     <button type="button" data-vista="proyectos" title="Mesa de trabajo: los proyectos">Mesa</button>
     <button type="button" data-vista="agentes" title="Lo que cada agente asumio o se le asigno">Agentes</button>
     <button type="button" data-vista="bitacora">Bitácora</button>
+    <button type="button" data-vista="notas" title="Lo que Freddy quiere que Instinct agregue, cambie o arregle">Notas</button>
   </nav>
   <span id="ver" class="ver" title="Version de la pagina (toca para recargar)">v10</span>
   <span id="estado">conectando</span>
@@ -383,6 +389,21 @@
     <div id="listaAgentes"></div>
   </section>
 
+  <!-- ================= NOTAS PARA INSTINCT ================= -->
+  <section id="vista-notas" class="oculto">
+    <div class="caja">
+      <h3>Notas para Instinct</h3>
+      <p class="t-meta" style="margin-top:0">Qué agregar, qué cambiar, qué no funciona. Una nota corta y listo. Cada nota queda con su fecha y su marca de atendida.</p>
+      <textarea id="notaTexto" rows="2" placeholder="Escribe la nota"></textarea>
+      <div class="t-acc" style="margin-top:8px">
+        <button type="button" id="btnNota" class="tomar">Mandar nota</button>
+      </div>
+      <p class="t-meta" style="margin-top:8px">El aviso por correo está pendiente de autorización de la cuenta; mientras, la nota queda aquí y también como mensaje a Instinct en la sala.</p>
+    </div>
+    <div id="listaNotas"></div>
+    <div id="notasVacio" class="vacio oculto">Todavía no hay notas.</div>
+  </section>
+
   <!-- ================= BITACORA ================= -->
   <section id="vista-bitacora" class="oculto">
     <div class="caja">
@@ -449,7 +470,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v28';
+var VERSION = 'v29';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -512,6 +533,7 @@ var est = {
   mesaAbierto: {},
   mesaEdit: null,
   notaEdit: null,
+  notasInstinct: [],
   dms: [],
   dmAgente: '',
   visto2: {},
@@ -620,6 +642,7 @@ function refrescar() {
     est.bitacora = data.bitacora || [];
     est.notas = data.notas || [];
     est.dms = data.dms || [];
+    est.notasInstinct = data.notasInstinct || [];
     sembrarVisto2();
     pintar();
     return data;
@@ -783,6 +806,7 @@ function pintar() {
     pintarMural();
     pintarAgentes();
     pintarDms();
+    pintarNotas();
   }
   pintarBitacora();
   pintarEjemplos();
@@ -1813,6 +1837,66 @@ function eventosDe(nombre) {
   });
   salida.sort(function (a, b) { return String(b.ts).localeCompare(String(a.ts)); });
   return salida;
+}
+
+function fechaNota(ts) {
+  var d = new Date(ts);
+  if (isNaN(d)) return '';
+  var dd = String(d.getDate()).padStart(2, '0');
+  var mm = String(d.getMonth() + 1).padStart(2, '0');
+  var hh = String(d.getHours()).padStart(2, '0');
+  var mi = String(d.getMinutes()).padStart(2, '0');
+  return dd + '/' + mm + '/' + d.getFullYear() + ' ' + hh + ':' + mi;
+}
+
+function pintarNotas() {
+  var cont = $('listaNotas');
+  if (!cont) return;
+  cont.innerHTML = '';
+  var lista = est.notasInstinct || [];
+  var vacio = $('notasVacio');
+  if (vacio) vacio.classList.toggle('oculto', lista.length > 0);
+  lista.forEach(function (n) {
+    var it = document.createElement('div');
+    it.className = 'nota-item' + (n.atendida ? ' hecha' : '');
+    var t = document.createElement('div');
+    t.className = 'txt';
+    t.textContent = String(n.texto || '');
+    it.appendChild(t);
+    var pie = document.createElement('div');
+    pie.className = 'pie';
+    var c = document.createElement('span');
+    c.className = 'cuando';
+    c.textContent = fechaNota(n.ts);
+    pie.appendChild(c);
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pill' + (n.atendida ? ' act' : '');
+    b.textContent = n.atendida ? 'atendida' : 'sin atender';
+    b.title = n.atendida ? 'Marcar como sin atender' : 'Marcar como atendida';
+    b.onclick = function () { marcarNota(n.id, !n.atendida); };
+    pie.appendChild(b);
+    it.appendChild(pie);
+    cont.appendChild(it);
+  });
+}
+
+function mandarNota() {
+  var ta = $('notaTexto');
+  var txt = ta ? ta.value.trim() : '';
+  if (!txt) { aviso('Escribe la nota'); return; }
+  apiPost({ action: 'nota_instinct', texto: txt })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 900); }); })
+    .then(function () { if (ta) ta.value = ''; return refrescar(); })
+    .then(function () { aviso('Nota guardada'); })
+    .catch(function () { aviso('No se pudo guardar'); });
+}
+
+function marcarNota(id, on) {
+  apiPost({ action: 'nota_atender', id: id, on: !!on })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
+    .then(function () { return refrescar(); })
+    .catch(function () { aviso('No se pudo marcar'); });
 }
 
 function horaDm(ts) {
@@ -3479,6 +3563,9 @@ function pintarEjemplos() {
     'BORRAR PROYECTO (las tareas quedan sin proyecto):\n' +
     'curl -s -X POST "' + u + '" -H "Content-Type: text/plain" \\\n' +
     '  -d \'{"k":"CLAVE","action":"project_del","id":"ID-PROYECTO"}\'\n\n' +
+    'NOTAS PARA INSTINCT (se leen en el GET como notasInstinct):\n' +
+    'curl -s -X POST \"' + u + '\" -H "Content-Type: text/plain" \\\n' +
+    '  -d \'{"k":"CLAVE","action":"nota_instinct","texto":"Falta el enlace de la carpeta de Lola"}\'\n\n' +
     'MENSAJE DIRECTO A UN AGENTE (de: quien escribe, para: quien lo recibe):\n' +
     'curl -s -X POST \"' + u + '\" -H "Content-Type: text/plain" \\\n' +
     '  -d \'{"k":"CLAVE","action":"dm_send","de":"Muse","para":"Freddy","texto":"Listo lo del jacuzzi"}\'\n\n' +
@@ -4027,6 +4114,7 @@ function entrar(clave) {
     est.bitacora = data.bitacora || [];
     est.notas = data.notas || [];
     est.dms = data.dms || [];
+    est.notasInstinct = data.notasInstinct || [];
     $('entrada').classList.add('oculto');
     $('barra').classList.remove('oculto');
     $('sala').classList.remove('oculto');
@@ -4154,6 +4242,7 @@ function iniciar() {
   $('btnCrearBitacora').onclick = crearBitacora;
   $('btnCrearMesa').onclick = crearMesa;
   $('btnEnviarDm').onclick = enviarDm;
+  $('btnNota').onclick = mandarNota;
   $('btnCrearProyecto').onclick = crearProyecto;
   $('texto').addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); }
