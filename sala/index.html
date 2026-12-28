@@ -140,9 +140,11 @@
   #resumen ul{margin:0;padding-left:18px;font-size:13px;line-height:1.5}
   #resumen .acc{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
   .aut{font-size:11px;background:#f1f5f9;border:1px solid var(--linea);border-radius:999px;padding:2px 8px;color:#334155}
-  .bit-proy{font-size:17px;font-weight:800;margin:18px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--negro)}
+  .bit-proy{font-size:17px;font-weight:800;margin:18px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--negro);cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
+  .bit-proy .flecha,.bit-cuenta .flecha{display:inline-block;width:14px;color:var(--suave);font-weight:400;flex:none}
+  .bit-mas{margin-left:auto;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--linea);background:#fff;color:var(--suave);cursor:pointer}
   .bit-proy:first-child{margin-top:2px}
-  .bit-cuenta{font-size:14px;font-weight:700;margin:12px 0 2px;color:#1d4ed8}
+  .bit-cuenta{font-size:14px;font-weight:700;margin:12px 0 2px;color:#1d4ed8;cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
   .bit-cuenta .sub{font-weight:400;color:var(--suave);font-size:12px}
   .bit-fecha{font-size:12px;font-weight:700;color:var(--suave);margin:7px 0 3px;text-transform:none}
   .bit-item{font-size:14px;margin:0 0 4px 12px;padding-left:10px;border-left:2px solid var(--linea);line-height:1.45}
@@ -359,7 +361,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v22';
+var VERSION = 'v23';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -416,6 +418,7 @@ var est = {
   filtroMural: '',
   viejasAbiertas: false,
   resumenVisto: false,
+  bitAbierto: {},
   visto2: {},
   timer: null
 };
@@ -2060,8 +2063,34 @@ function fechaDeBit(b) {
   return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
 }
 
+function fechaISODeBit(b) {
+  var d = new Date(b.fecha);
+  if (isNaN(d)) return String(b.fecha || '').slice(0, 10);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function hoyISO() {
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
 function proyectoDeBit(b) { return String(b.proyecto || '').trim(); }
 function cuentaDeBit(b) { return String(b.cuenta || '').trim(); }
+
+function sinAcentos(t) {
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+
+function guardarBitAbierto() {
+  try { localStorage.setItem('sala_bit_abierto', JSON.stringify(est.bitAbierto)); } catch (e) {}
+}
+
+function cargarBitAbierto() {
+  try {
+    var g = JSON.parse(localStorage.getItem('sala_bit_abierto') || '{}');
+    est.bitAbierto = (g && typeof g === 'object') ? g : {};
+  } catch (e) { est.bitAbierto = {}; }
+}
 
 function llenarDatalist(id, valores) {
   var dl = $(id);
@@ -2072,6 +2101,20 @@ function llenarDatalist(id, valores) {
     o.value = v;
     dl.appendChild(o);
   });
+}
+
+function irAFormularioBit(proy, cuenta) {
+  var fp = $('bProyecto'), fc = $('bCuenta'), fh = $('bHecho');
+  if (fp) fp.value = proy || '';
+  if (fc) fc.value = cuenta || '';
+  if (fh) {
+    fh.value = '';
+    fh.placeholder = cuenta ? ('Que se hizo en ' + cuenta) : ('Que se hizo en ' + proy);
+  }
+  var caja = fp ? fp.parentNode : null;
+  while (caja && caja.className && String(caja.className).indexOf('caja') < 0) caja = caja.parentNode;
+  if (caja && caja.scrollIntoView) caja.scrollIntoView({ block: 'start' });
+  if (fh && fh.focus) { try { fh.focus({ preventScroll: true }); } catch (e) { fh.focus(); } }
 }
 
 function pintarBitacora() {
@@ -2092,10 +2135,7 @@ function pintarBitacora() {
   if (sel && est.nombre) sel.value = est.nombre;
 
   var f = $('bFecha');
-  if (f && !f.value) {
-    var hoy = new Date();
-    f.value = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
-  }
+  if (f && !f.value) f.value = hoyISO();
 
   /* sugerencias: los proyectos confirmados, los de la mesa y lo que ya se anoto */
   var proys = [];
@@ -2118,13 +2158,23 @@ function pintarBitacora() {
   llenarDatalist('bCuentas', cuentas);
 
   /* arbol: proyecto -> cuenta -> fecha -> hechos */
+  var nombresProy = PROYECTOS_BIT.map(function (x) { return x.n; });
+  var canon = function (nombre, lista) {
+    var k = sinAcentos(nombre);
+    for (var i = 0; i < lista.length; i++) if (sinAcentos(lista[i]) === k) return lista[i];
+    return nombre;
+  };
   var arbol = {};
   var orden = [];
   var sin = [];
   est.bitacora.forEach(function (b) {
     var p = proyectoDeBit(b);
     if (!p) { sin.push(b); return; }
+    p = canon(p, nombresProy);
     var c = cuentaDeBit(b) || 'sin cuenta';
+    var def = null;
+    PROYECTOS_BIT.forEach(function (x) { if (x.n === p) def = x; });
+    if (def) c = canon(c, def.cuentas);
     var fe = fechaDeBit(b);
     if (!arbol[p]) { arbol[p] = {}; orden.push(p); }
     if (!arbol[p][c]) arbol[p][c] = {};
@@ -2135,7 +2185,7 @@ function pintarBitacora() {
   var ultimoDe = function (p) {
     var max = 0;
     est.bitacora.forEach(function (b) {
-      if (proyectoDeBit(b) !== p) return;
+      if (canon(proyectoDeBit(b), nombresProy) !== p) return;
       var t = new Date(b.fecha).getTime();
       if (!isNaN(t) && t > max) max = t;
     });
@@ -2143,7 +2193,7 @@ function pintarBitacora() {
   };
   orden.sort(function (a, b) { return ultimoDe(b) - ultimoDe(a); });
 
-  /* los proyectos y secciones que confirmo Freddy se muestran siempre, en su orden, aunque esten vacios */
+  /* los proyectos y secciones confirmados se muestran siempre, en su orden, aunque esten vacios */
   PROYECTOS_BIT.forEach(function (p) {
     if (!arbol[p.n]) arbol[p.n] = {};
     p.cuentas.forEach(function (c) { if (!arbol[p.n][c]) arbol[p.n][c] = {}; });
@@ -2152,11 +2202,50 @@ function pintarBitacora() {
   var extras = orden.filter(function (p) { return conocidos.indexOf(p) < 0; });
   var ordenFinal = conocidos.concat(extras);
 
+  var HOY = hoyISO();
+  var abiertoDe = function (clave, porDefecto) {
+    if (Object.prototype.hasOwnProperty.call(est.bitAbierto, clave)) return !!est.bitAbierto[clave];
+    return !!porDefecto;
+  };
+  var alternarBit = function (clave, valor) {
+    est.bitAbierto[clave] = !valor;
+    guardarBitAbierto();
+    pintarBitacora();
+  };
+
   ordenFinal.forEach(function (p) {
+    var claveP = 'p:' + p;
+    var total = 0, hoyP = false;
+    Object.keys(arbol[p]).forEach(function (c) {
+      Object.keys(arbol[p][c]).forEach(function (fe) {
+        arbol[p][c][fe].forEach(function (b) {
+          total++;
+          if (fechaISODeBit(b) === HOY) hoyP = true;
+        });
+      });
+    });
+    var abiertoP = abiertoDe(claveP, hoyP);
+
     var h = document.createElement('div');
     h.className = 'bit-proy';
-    h.textContent = p;
+    var fl = document.createElement('span');
+    fl.className = 'flecha';
+    fl.textContent = abiertoP ? '\u25be' : '\u25b8';
+    h.appendChild(fl);
+    h.appendChild(document.createTextNode(p + ' (' + total + ')'));
+    var bMas = document.createElement('button');
+    bMas.type = 'button';
+    bMas.className = 'bit-mas';
+    bMas.textContent = '+ anotar';
+    bMas.title = 'Anotar algo hecho en ' + p;
+    bMas.onclick = function (ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      irAFormularioBit(p, '');
+    };
+    h.appendChild(bMas);
+    h.onclick = function () { alternarBit(claveP, abiertoP); };
     cont.appendChild(h);
+    if (!abiertoP) return;
 
     var definido = null;
     PROYECTOS_BIT.forEach(function (x) { if (x.n === p) definido = x; });
@@ -2173,31 +2262,39 @@ function pintarBitacora() {
       return;
     }
 
-    var cuentasP = ordenadas;
-    var posCuenta = function (c) {
-      var i = ordenadas.indexOf(c);
-      return i < 0 ? 99 : i;
-    };
-    cuentasP.sort(function (a, b) {
-      var pa = posCuenta(a), pb = posCuenta(b);
-      if (pa !== pb) return pa - pb;
-      return a.localeCompare(b);
-    });
-    cuentasP.forEach(function (c) {
+    ordenadas.forEach(function (c) {
+      var claveC = 'c:' + p + '|' + c;
+      var n = 0, hoyC = false;
+      Object.keys(arbol[p][c]).forEach(function (k) {
+        arbol[p][c][k].forEach(function (b) {
+          n++;
+          if (fechaISODeBit(b) === HOY) hoyC = true;
+        });
+      });
+      var abiertaC = abiertoDe(claveC, hoyC);
+
       var ch = document.createElement('div');
       ch.className = 'bit-cuenta';
-      ch.textContent = c;
-      var n = 0;
-      Object.keys(arbol[p][c]).forEach(function (k) { n += arbol[p][c][k].length; });
-      if (n > 0) {
-        var sub = document.createElement('span');
-        sub.className = 'sub';
-        sub.textContent = '  (' + n + (n === 1 ? ' hecho' : ' hechos') + ')';
-        ch.appendChild(sub);
-      }
+      var flc = document.createElement('span');
+      flc.className = 'flecha';
+      flc.textContent = abiertaC ? '\u25be' : '\u25b8';
+      ch.appendChild(flc);
+      ch.appendChild(document.createTextNode(c + ' (' + n + ')'));
+      var bMasC = document.createElement('button');
+      bMasC.type = 'button';
+      bMasC.className = 'bit-mas';
+      bMasC.textContent = '+ anotar';
+      bMasC.title = 'Anotar algo hecho en ' + c;
+      bMasC.onclick = function (ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        irAFormularioBit(p, c);
+      };
+      ch.appendChild(bMasC);
+      ch.onclick = function () { alternarBit(claveC, abiertaC); };
       cont.appendChild(ch);
 
-      if (!Object.keys(arbol[p][c]).length) {
+      if (!abiertaC) return;
+      if (!n) {
         var ve = document.createElement('div');
         ve.className = 'bit-vacio';
         ve.textContent = 'Sin nada anotado todavia.';
@@ -2222,7 +2319,7 @@ function pintarBitacora() {
           if (b.toma) {
             var q = document.createElement('span');
             q.className = 'quien';
-            q.textContent = '  · ' + b.toma;
+            q.textContent = '  \u00b7 ' + b.toma;
             it.appendChild(q);
           }
           cont.appendChild(it);
@@ -2241,7 +2338,7 @@ function pintarBitacora() {
     sin.forEach(function (b) {
       var d = document.createElement('div');
       d.className = 'vieja';
-      d.textContent = fechaDeBit(b) + ' · ' + String(b.decision || '').trim();
+      d.textContent = fechaDeBit(b) + '  \u00b7 ' + String(b.decision || '').trim();
       det.appendChild(d);
     });
     cont.appendChild(det);
@@ -2875,6 +2972,7 @@ function entrar(clave) {
     $('sala').classList.remove('oculto');
     marcarEstado('en linea', 'ok');
     est.mostrar = 50;
+    cargarBitAbierto();
     pintar();
     resumenAusencia();
     cambiarVista('sala');
