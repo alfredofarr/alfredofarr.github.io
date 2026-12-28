@@ -214,6 +214,15 @@
     padding:8px 14px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
   #aviso.ver{opacity:.92}
   #plano{padding:12px;white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+
+.mini{display:inline-block;margin:6px 8px 0 0}
+.mini img{width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid #e5e7eb;display:block}
+.minis{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.modal-fondo{position:fixed;inset:0;background:rgba(17,24,39,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.modal-caja{background:#fff;border-radius:14px;padding:16px;max-width:420px;width:100%;box-shadow:0 20px 40px rgba(0,0,0,.2)}
+.modal-tit{font-weight:700;margin-bottom:8px}
+.modal-det{font-size:14px;color:#374151;margin-bottom:14px;white-space:pre-wrap;word-break:break-word}
+.modal-botones{display:flex;gap:8px;justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -470,7 +479,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v33';
+var VERSION = 'v34';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -1041,6 +1050,24 @@ function pintarMensajes() {
     bPend.onclick = function () { alternarPendiente(m); };
     acc.appendChild(bCitar);
     acc.appendChild(bPend);
+    var bBorr = document.createElement('button');
+    bBorr.type = 'button';
+    bBorr.textContent = 'Borrar';
+    bBorr.onclick = function (ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      confirmarBorrado(
+        '¿Borrar este mensaje de la sala?',
+        m.name + ' · ' + horaCorta(m.ts) + '\n' + String(m.text || '').slice(0, 300) + '\n\nNo se puede deshacer.',
+        function () {
+          apiPost({ action: 'msg_del', id: m.id })
+            .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
+            .then(function () { return refrescar(); })
+            .then(function () { aviso('Mensaje borrado'); })
+            .catch(function () { aviso('No se pudo borrar'); });
+        }
+      );
+    };
+    acc.appendChild(bBorr);
     art.appendChild(acc);
 
     if (m.votacion) {
@@ -1900,12 +1927,15 @@ function mandarNota() {
 }
 
 function borrarNota(id) {
-  if (!window.confirm('¿Quitar esta nota?')) return;
-  apiPost({ action: 'nota_del', id: id })
-    .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
-    .then(function () { return refrescar(); })
-    .then(function () { aviso('Nota borrada'); })
-    .catch(function () { aviso('No se pudo borrar'); });
+  var n = (est.notas || []).filter(function (x) { return String(x.id) === String(id); })[0];
+  var det = n ? (String(n.texto || '') + '\n' + fechaNota(n.ts)) : 'la nota';
+  confirmarBorrado('¿Borrar esta nota?', det + '\n\nNo se puede deshacer.', function () {
+    apiPost({ action: 'nota_del', id: id })
+      .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
+      .then(function () { return refrescar(); })
+      .then(function () { aviso('Nota borrada'); })
+      .catch(function () { aviso('No se pudo borrar'); });
+  });
 }
 
 function marcarNota(id, on) {
@@ -1961,6 +1991,25 @@ function pintarDms() {
     c.className = 'cuando';
     c.textContent = horaDm(d.ts);
     it.appendChild(c);
+    var bDm = document.createElement('button');
+    bDm.type = 'button';
+    bDm.className = 'pill peligro';
+    bDm.textContent = 'Borrar';
+    bDm.onclick = function (ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      confirmarBorrado(
+        '¿Borrar este mensaje directo?',
+        String(d.de === ag ? d.para : d.de) + ' · ' + horaDm(d.ts) + '\n' + String(d.texto || '').slice(0, 300) + '\n\nNo se puede deshacer.',
+        function () {
+          apiPost({ action: 'dm_del', id: d.id })
+            .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
+            .then(function () { return refrescar(); })
+            .then(function () { aviso('Mensaje borrado'); })
+            .catch(function () { aviso('No se pudo borrar'); });
+        }
+      );
+    };
+    it.appendChild(bDm);
     cont.appendChild(it);
   });
 }
@@ -2576,6 +2625,8 @@ function lineaNota(proy, cuenta) {
     var t = document.createElement('span');
     t.textContent = txt;
     p.appendChild(t);
+    var minis = miniaturasDeTexto(txt, 3);
+    if (minis) p.appendChild(minis);
     var bE = document.createElement('button');
     bE.type = 'button';
     bE.className = 'bit-edit';
@@ -2879,6 +2930,93 @@ function crearMesa() {
     .catch(function () { aviso('No se pudo guardar'); });
 }
 
+
+function idDriveDe(u) {
+  var t = String(u || '');
+  var m = t.match(/\/file\/d\/([A-Za-z0-9_-]{10,})/) || t.match(/[?&]id=([A-Za-z0-9_-]{10,})/) ||
+          t.match(/\/d\/([A-Za-z0-9_-]{10,})/) || t.match(/\/open\?id=([A-Za-z0-9_-]{10,})/);
+  return m ? m[1] : '';
+}
+
+function miniaturaDe(u) {
+  var t = String(u || '').trim();
+  if (!t) return '';
+  if (/^data:image\//.test(t)) return t;
+  var id = idDriveDe(t);
+  if (id) return 'https://drive.google.com/thumbnail?id=' + id + '&sz=w600';
+  if (/\.(jpg|jpeg|png|gif|webp|avif)(\?|#|$)/i.test(t)) return t;
+  return '';
+}
+
+function cajaMiniatura(u) {
+  var src = miniaturaDe(u);
+  if (!src) return null;
+  var a = document.createElement('a');
+  a.className = 'mini';
+  a.href = String(u);
+  a.target = '_blank';
+  a.rel = 'noopener';
+  var img = document.createElement('img');
+  img.src = src;
+  img.alt = 'Foto del enlace';
+  img.loading = 'lazy';
+  img.onerror = function () { a.style.display = 'none'; };
+  a.appendChild(img);
+  return a;
+}
+
+function miniaturasDeTexto(txt, max) {
+  var t = String(txt || '');
+  var urls = t.match(/https?:\/\/[^\s)]+/g) || [];
+  var caja = document.createElement('div');
+  caja.className = 'minis';
+  var n = 0;
+  for (var i = 0; i < urls.length; i++) {
+    if (n >= (max || 3)) break;
+    var c = cajaMiniatura(urls[i]);
+    if (c) { caja.appendChild(c); n++; }
+  }
+  return n ? caja : null;
+}
+
+function confirmarBorrado(titulo, detalle, accion) {
+  var viejo = document.getElementById('modalBorrar');
+  if (viejo && viejo.parentNode) viejo.parentNode.removeChild(viejo);
+  var fondo = document.createElement('div');
+  fondo.id = 'modalBorrar';
+  fondo.className = 'modal-fondo';
+  var caja = document.createElement('div');
+  caja.className = 'modal-caja';
+  var h = document.createElement('div');
+  h.className = 'modal-tit';
+  h.textContent = titulo;
+  caja.appendChild(h);
+  var d = document.createElement('div');
+  d.className = 'modal-det';
+  d.textContent = detalle;
+  caja.appendChild(d);
+  var acc = document.createElement('div');
+  acc.className = 'modal-botones';
+  var bC = document.createElement('button');
+  bC.type = 'button';
+  bC.textContent = 'Cancelar';
+  bC.onclick = function () { if (fondo.parentNode) fondo.parentNode.removeChild(fondo); };
+  acc.appendChild(bC);
+  var bB = document.createElement('button');
+  bB.type = 'button';
+  bB.className = 'peligro';
+  bB.textContent = 'Borrar';
+  bB.onclick = function () {
+    if (fondo.parentNode) fondo.parentNode.removeChild(fondo);
+    accion();
+  };
+  acc.appendChild(bB);
+  caja.appendChild(acc);
+  fondo.appendChild(caja);
+  fondo.onclick = function (ev) { if (ev.target === fondo) fondo.parentNode.removeChild(fondo); };
+  document.body.appendChild(fondo);
+}
+
 function filaRecurso(r) {
   var caja = document.createElement('div');
   caja.className = 'mesa-recurso';
@@ -2890,6 +3028,8 @@ function filaRecurso(r) {
   url.className = 'url';
   url.textContent = String(r.u || '');
   caja.appendChild(url);
+  var mini = cajaMiniatura(r.u);
+  if (mini) caja.appendChild(mini);
   var acc = document.createElement('div');
   acc.className = 'acc';
   var bA = document.createElement('button');
@@ -3470,6 +3610,26 @@ function pintarBitacora() {
               pintarBitacora();
             };
             it.appendChild(be);
+            var bdB = document.createElement('button');
+            bdB.type = 'button';
+            bdB.className = 'bit-edit';
+            bdB.textContent = 'Borrar';
+            bdB.title = 'Quitar esta entrada de la bitacora';
+            bdB.onclick = function (ev) {
+              if (ev && ev.stopPropagation) ev.stopPropagation();
+              confirmarBorrado(
+                '¿Borrar esta entrada de la bitácora?',
+                p + ' › ' + c + '\n' + fechaDeBit(b) + '\n' + String(b.decision || '').trim().slice(0, 300) + '\n\nNo se puede deshacer.',
+                function () {
+                  apiPost({ action: 'bit_del', id: b.id })
+                    .then(function () { return new Promise(function (r) { setTimeout(r, 800); }); })
+                    .then(function () { return refrescar(); })
+                    .then(function () { aviso('Entrada borrada'); })
+                    .catch(function () { aviso('No se pudo borrar'); });
+                }
+              );
+            };
+            it.appendChild(bdB);
             cont.appendChild(it);
           });
         });
