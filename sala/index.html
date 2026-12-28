@@ -152,6 +152,9 @@
   .bit-proy:first-child{margin-top:2px}
   .bit-cuenta{font-size:14px;font-weight:700;margin:12px 0 2px;color:#1d4ed8;cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
   .bit-cuenta .sub{font-weight:400;color:var(--suave);font-size:12px}
+  .bit-mes{font-size:13px;font-weight:800;color:#111827;margin:14px 0 4px;padding:3px 0 3px 8px;border-left:3px solid var(--negro);display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;text-transform:lowercase}
+  .bit-mes .flecha{display:inline-block;width:12px;color:var(--suave);font-weight:400;flex:none}
+  .bit-mes .n{font-weight:600;color:var(--suave);font-size:12px}
   .bit-fecha{font-size:12px;font-weight:700;color:var(--suave);margin:9px 0 3px;text-transform:none;display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
   .bit-fecha .flecha{display:inline-block;width:12px;color:var(--suave);font-weight:400;flex:none}
   .bit-fecha .n{font-weight:600}
@@ -425,7 +428,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v25';
+var VERSION = 'v26';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -2143,6 +2146,21 @@ function fechaISODeBit(b) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
+var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+function mesDe(fecha) {
+  var d = new Date(fecha);
+  if (isNaN(d)) return { k: '0000-00', n: 'sin fecha' };
+  return {
+    k: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'),
+    n: MESES[d.getMonth()] + ' ' + d.getFullYear()
+  };
+}
+
+function mesActual() {
+  return mesDe(new Date().toISOString()).k;
+}
+
 function hoyISO() {
   var d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -2651,7 +2669,7 @@ function pintarMesa() {
     if (est.nombre) spide.value = est.nombre;
   }
 
-  /* arbol proyecto -> cuenta -> tareas */
+  /* arbol proyecto -> cuenta -> mes -> tareas */
   var nombresProy = PROYECTOS_BIT.map(function (x) { return x.n; });
   var canon = function (nombre, lista) {
     var k = sinAcentos(nombre);
@@ -2668,19 +2686,22 @@ function pintarMesa() {
     var def = null;
     PROYECTOS_BIT.forEach(function (x) { if (x.n === p) def = x; });
     if (def) c = canon(c, def.cuentas);
+    var m = mesDe(t.fecha);
     if (!arbol[p]) arbol[p] = {};
-    if (!arbol[p][c]) arbol[p][c] = [];
-    arbol[p][c].push(t);
+    if (!arbol[p][c]) arbol[p][c] = {};
+    if (!arbol[p][c][m.k]) arbol[p][c][m.k] = { n: m.n, tareas: [] };
+    arbol[p][c][m.k].tareas.push(t);
   });
 
   PROYECTOS_BIT.forEach(function (p) {
     if (!arbol[p.n]) arbol[p.n] = {};
-    p.cuentas.forEach(function (c) { if (!arbol[p.n][c]) arbol[p.n][c] = []; });
+    p.cuentas.forEach(function (c) { if (!arbol[p.n][c]) arbol[p.n][c] = {}; });
   });
   var conocidos = PROYECTOS_BIT.map(function (p) { return p.n; });
   var extras = [];
   Object.keys(arbol).forEach(function (p) { if (conocidos.indexOf(p) < 0) extras.push(p); });
 
+  var MES = mesActual();
   var abiertoDe = function (clave, porDefecto) {
     if (Object.prototype.hasOwnProperty.call(est.mesaAbierto, clave)) return !!est.mesaAbierto[clave];
     return !!porDefecto;
@@ -2694,7 +2715,9 @@ function pintarMesa() {
   conocidos.concat(extras).forEach(function (p) {
     var claveP = 'p:' + p;
     var total = 0;
-    Object.keys(arbol[p]).forEach(function (c) { total += arbol[p][c].length; });
+    Object.keys(arbol[p]).forEach(function (c) {
+      Object.keys(arbol[p][c]).forEach(function (mk) { total += arbol[p][c][mk].tareas.length; });
+    });
     var abiertoP = abiertoDe(claveP, false);
 
     var h = document.createElement('div');
@@ -2735,7 +2758,8 @@ function pintarMesa() {
 
     ordenadas.forEach(function (c) {
       var claveC = 'c:' + p + '|' + c;
-      var lista = arbol[p][c] || [];
+      var n = 0;
+      Object.keys(arbol[p][c]).forEach(function (mk) { n += arbol[p][c][mk].tareas.length; });
       var abiertaC = abiertoDe(claveC, false);
 
       var ch = document.createElement('div');
@@ -2744,7 +2768,7 @@ function pintarMesa() {
       flc.className = 'flecha';
       flc.textContent = abiertaC ? '\u25be' : '\u25b8';
       ch.appendChild(flc);
-      ch.appendChild(document.createTextNode(c + ' (' + lista.length + ')'));
+      ch.appendChild(document.createTextNode(c + ' (' + n + ')'));
       var bMasC = document.createElement('button');
       bMasC.type = 'button';
       bMasC.className = 'bit-mas';
@@ -2759,7 +2783,7 @@ function pintarMesa() {
       cont.appendChild(ch);
 
       if (!abiertaC) return;
-      if (!lista.length) {
+      if (!n) {
         var ve = document.createElement('div');
         ve.className = 'bit-vacio';
         ve.textContent = 'Sin tareas todavía.';
@@ -2767,77 +2791,99 @@ function pintarMesa() {
         return;
       }
 
-      lista.slice().sort(function (a, b) {
-        return String(b.fecha || '').localeCompare(String(a.fecha || ''));
-      }).forEach(function (t) {
-        var claveT = 't:' + p + '|' + c + '|' + t.id;
-        var recs = recursosDe(t);
-        var abiertaT = abiertoDe(claveT, false);
+      var meses = Object.keys(arbol[p][c]).sort(function (a, b) { return b.localeCompare(a); });
+      meses.forEach(function (mk) {
+        var claveM = 'm:' + p + '|' + c + '|' + mk;
+        var bloque = arbol[p][c][mk];
+        var abiertoM = abiertoDe(claveM, mk === MES);
 
-        var cab = document.createElement('div');
-        cab.className = 'mesa-tarea';
-        var flt = document.createElement('span');
-        flt.className = 'flecha';
-        flt.textContent = abiertaT ? '\u25be' : '\u25b8';
-        cab.appendChild(flt);
-        var cuerpo = document.createElement('span');
-        cuerpo.className = 'cuerpo';
-        var ti = document.createElement('span');
-        ti.className = 'tit';
-        ti.textContent = String(t.titulo || '').trim();
-        cuerpo.appendChild(ti);
-        var nn = document.createElement('span');
-        nn.className = 'n';
-        nn.textContent = '(' + recs.length + ')';
-        cuerpo.appendChild(nn);
-        if (t.objetivo) {
-          var mt = document.createElement('div');
-          mt.className = 'mesa-meta';
-          mt.textContent = 'Meta: ' + String(t.objetivo).trim();
-          cuerpo.appendChild(mt);
-        }
-        var est2 = document.createElement('div');
-        est2.className = 'est mesa-meta';
-        est2.textContent = String(t.estatus || 'pendiente') + '  \u00b7  tiene: ' + (t.asignado || t.toma || 'nadie');
-        cuerpo.appendChild(est2);
-        cab.appendChild(cuerpo);
-        var be = document.createElement('button');
-        be.type = 'button';
-        be.className = 'bit-edit';
-        be.textContent = 'Editar';
-        be.title = 'Cambiar la tarea, agregar un enlace o moverla de proyecto o cuenta';
-        be.onclick = function (ev) {
-          if (ev && ev.stopPropagation) ev.stopPropagation();
-          est.mesaEdit = {
-            id: t.id,
-            titulo: String(t.titulo || ''),
-            objetivo: String(t.objetivo || ''),
-            proyecto: p,
-            cuenta: (c === 'sin cuenta' ? '' : c),
-            estatus: String(t.estatus || 'pendiente'),
-            enlace: '',
-            enlaceNombre: ''
+        var mh = document.createElement('div');
+        mh.className = 'bit-mes';
+        var flm = document.createElement('span');
+        flm.className = 'flecha';
+        flm.textContent = abiertoM ? '\u25be' : '\u25b8';
+        mh.appendChild(flm);
+        mh.appendChild(document.createTextNode(bloque.n));
+        var nmS = document.createElement('span');
+        nmS.className = 'n';
+        nmS.textContent = '(' + bloque.tareas.length + ')';
+        mh.appendChild(nmS);
+        mh.onclick = function () { alternarMesa(claveM, abiertoM); };
+        cont.appendChild(mh);
+        if (!abiertoM) return;
+
+        bloque.tareas.slice().sort(function (a, b) {
+          return String(b.fecha || '').localeCompare(String(a.fecha || ''));
+        }).forEach(function (t) {
+          var claveT = 't:' + p + '|' + c + '|' + t.id;
+          var recs = recursosDe(t);
+          var abiertaT = abiertoDe(claveT, false);
+
+          var cab = document.createElement('div');
+          cab.className = 'mesa-tarea';
+          var flt = document.createElement('span');
+          flt.className = 'flecha';
+          flt.textContent = abiertaT ? '\u25be' : '\u25b8';
+          cab.appendChild(flt);
+          var cuerpo = document.createElement('span');
+          cuerpo.className = 'cuerpo';
+          var ti = document.createElement('span');
+          ti.className = 'tit';
+          ti.textContent = String(t.titulo || '').trim();
+          cuerpo.appendChild(ti);
+          var nn = document.createElement('span');
+          nn.className = 'n';
+          nn.textContent = '(' + recs.length + ')';
+          cuerpo.appendChild(nn);
+          if (t.objetivo) {
+            var mt = document.createElement('div');
+            mt.className = 'mesa-meta';
+            mt.textContent = 'Meta: ' + String(t.objetivo).trim();
+            cuerpo.appendChild(mt);
+          }
+          var est2 = document.createElement('div');
+          est2.className = 'est mesa-meta';
+          est2.textContent = String(t.estatus || 'pendiente') + '  \u00b7  tiene: ' + (t.asignado || t.toma || 'nadie');
+          cuerpo.appendChild(est2);
+          cab.appendChild(cuerpo);
+          var be = document.createElement('button');
+          be.type = 'button';
+          be.className = 'bit-edit';
+          be.textContent = 'Editar';
+          be.title = 'Cambiar la tarea, agregar un enlace o moverla de proyecto o cuenta';
+          be.onclick = function (ev) {
+            if (ev && ev.stopPropagation) ev.stopPropagation();
+            est.mesaEdit = {
+              id: t.id,
+              titulo: String(t.titulo || ''),
+              objetivo: String(t.objetivo || ''),
+              proyecto: p,
+              cuenta: (c === 'sin cuenta' ? '' : c),
+              estatus: String(t.estatus || 'pendiente'),
+              enlace: '',
+              enlaceNombre: ''
+            };
+            est.mesaAbierto[claveT] = true;
+            pintarMesa();
           };
-          est.mesaAbierto[claveT] = true;
-          pintarMesa();
-        };
-        cab.appendChild(be);
-        cab.onclick = function () { alternarMesa(claveT, abiertaT); };
-        cont.appendChild(cab);
+          cab.appendChild(be);
+          cab.onclick = function () { alternarMesa(claveT, abiertaT); };
+          cont.appendChild(cab);
 
-        if (est.mesaEdit && String(est.mesaEdit.id) === String(t.id)) {
-          cont.appendChild(formEditarMesa(t));
-          return;
-        }
-        if (!abiertaT) return;
-        if (!recs.length) {
-          var vr = document.createElement('div');
-          vr.className = 'bit-vacio';
-          vr.textContent = 'Sin enlace todavía. Usa Editar para agregarlo.';
-          cont.appendChild(vr);
-          return;
-        }
-        recs.forEach(function (r) { cont.appendChild(filaRecurso(r)); });
+          if (est.mesaEdit && String(est.mesaEdit.id) === String(t.id)) {
+            cont.appendChild(formEditarMesa(t));
+            return;
+          }
+          if (!abiertaT) return;
+          if (!recs.length) {
+            var vr = document.createElement('div');
+            vr.className = 'bit-vacio';
+            vr.textContent = 'Sin enlace todavía. Usa Editar para agregarlo.';
+            cont.appendChild(vr);
+            return;
+          }
+          recs.forEach(function (r) { cont.appendChild(filaRecurso(r)); });
+        });
       });
     });
   });
@@ -2902,7 +2948,7 @@ function pintarBitacora() {
   });
   llenarDatalist('bCuentas', cuentas);
 
-  /* arbol: proyecto -> cuenta -> fecha -> hechos */
+  /* arbol: proyecto -> cuenta -> mes -> fecha -> hechos */
   var nombresProy = PROYECTOS_BIT.map(function (x) { return x.n; });
   var canon = function (nombre, lista) {
     var k = sinAcentos(nombre);
@@ -2920,11 +2966,13 @@ function pintarBitacora() {
     var def = null;
     PROYECTOS_BIT.forEach(function (x) { if (x.n === p) def = x; });
     if (def) c = canon(c, def.cuentas);
+    var m = mesDe(b.fecha);
     var fe = fechaDeBit(b);
     if (!arbol[p]) { arbol[p] = {}; orden.push(p); }
     if (!arbol[p][c]) arbol[p][c] = {};
-    if (!arbol[p][c][fe]) arbol[p][c][fe] = [];
-    arbol[p][c][fe].push(b);
+    if (!arbol[p][c][m.k]) arbol[p][c][m.k] = { n: m.n, fechas: {} };
+    if (!arbol[p][c][m.k].fechas[fe]) arbol[p][c][m.k].fechas[fe] = [];
+    arbol[p][c][m.k].fechas[fe].push(b);
   });
 
   var ultimoDe = function (p) {
@@ -2948,6 +2996,7 @@ function pintarBitacora() {
   var ordenFinal = conocidos.concat(extras);
 
   var HOY = hoyISO();
+  var MES = mesActual();
   var abiertoDe = function (clave, porDefecto) {
     if (Object.prototype.hasOwnProperty.call(est.bitAbierto, clave)) return !!est.bitAbierto[clave];
     return !!porDefecto;
@@ -2962,10 +3011,12 @@ function pintarBitacora() {
     var claveP = 'p:' + p;
     var total = 0, hoyP = false;
     Object.keys(arbol[p]).forEach(function (c) {
-      Object.keys(arbol[p][c]).forEach(function (fe) {
-        arbol[p][c][fe].forEach(function (b) {
-          total++;
-          if (fechaISODeBit(b) === HOY) hoyP = true;
+      Object.keys(arbol[p][c]).forEach(function (mk) {
+        Object.keys(arbol[p][c][mk].fechas).forEach(function (fe) {
+          arbol[p][c][mk].fechas[fe].forEach(function (b) {
+            total++;
+            if (fechaISODeBit(b) === HOY) hoyP = true;
+          });
         });
       });
     });
@@ -3010,10 +3061,12 @@ function pintarBitacora() {
     ordenadas.forEach(function (c) {
       var claveC = 'c:' + p + '|' + c;
       var n = 0, hoyC = false;
-      Object.keys(arbol[p][c]).forEach(function (k) {
-        arbol[p][c][k].forEach(function (b) {
-          n++;
-          if (fechaISODeBit(b) === HOY) hoyC = true;
+      Object.keys(arbol[p][c]).forEach(function (mk) {
+        Object.keys(arbol[p][c][mk].fechas).forEach(function (k2) {
+          arbol[p][c][mk].fechas[k2].forEach(function (b) {
+            n++;
+            if (fechaISODeBit(b) === HOY) hoyC = true;
+          });
         });
       });
       var abiertaC = abiertoDe(claveC, hoyC);
@@ -3047,63 +3100,88 @@ function pintarBitacora() {
         return;
       }
 
-      var fechas = Object.keys(arbol[p][c]).sort(function (a, b) {
-        var ta = new Date(a.split('/').reverse().join('-')).getTime();
-        var tb = new Date(b.split('/').reverse().join('-')).getTime();
-        return (isNaN(tb) ? 0 : tb) - (isNaN(ta) ? 0 : ta);
-      });
-      fechas.forEach(function (fe) {
-        var claveF = 'f:' + p + '|' + c + '|' + fe;
-        var abiertaF = abiertoDe(claveF, true);
-        var fh = document.createElement('div');
-        fh.className = 'bit-fecha';
-        var flf = document.createElement('span');
-        flf.className = 'flecha';
-        flf.textContent = abiertaF ? '\u25be' : '\u25b8';
-        fh.appendChild(flf);
-        fh.appendChild(document.createTextNode(fe + ' '));
-        var nf = document.createElement('span');
-        nf.className = 'n';
-        nf.textContent = '(' + arbol[p][c][fe].length + ')';
-        fh.appendChild(nf);
-        fh.onclick = function () { alternarBit(claveF, abiertaF); };
-        cont.appendChild(fh);
-        if (!abiertaF) return;
-        arbol[p][c][fe].forEach(function (b) {
-          if (est.bitEdit && String(est.bitEdit.id) === String(b.id)) {
-            cont.appendChild(formEditarBit(b));
-            return;
-          }
-          var it = document.createElement('div');
-          it.className = 'bit-item';
-          var tx = document.createElement('span');
-          tx.className = 'txt';
-          tx.textContent = String(b.decision || '').trim();
-          if (b.toma) {
-            var q = document.createElement('span');
-            q.className = 'quien';
-            q.textContent = '  \u00b7 ' + b.toma;
-            tx.appendChild(q);
-          }
-          it.appendChild(tx);
-          var be = document.createElement('button');
-          be.type = 'button';
-          be.className = 'bit-edit';
-          be.textContent = 'Editar';
-          be.title = 'Cambiar el texto o moverlo de proyecto o cuenta';
-          be.onclick = function (ev) {
-            if (ev && ev.stopPropagation) ev.stopPropagation();
-            est.bitEdit = {
-              id: b.id,
-              decision: String(b.decision || ''),
-              proyecto: p,
-              cuenta: c,
-              fecha: fechaISODeBit(b)
+      var meses = Object.keys(arbol[p][c]).sort(function (a, b) { return b.localeCompare(a); });
+      meses.forEach(function (mk) {
+        var claveM = 'm:' + p + '|' + c + '|' + mk;
+        var bloque = arbol[p][c][mk];
+        var nm = 0;
+        Object.keys(bloque.fechas).forEach(function (fe) { nm += bloque.fechas[fe].length; });
+        var abiertoM = abiertoDe(claveM, mk === MES);
+
+        var mh = document.createElement('div');
+        mh.className = 'bit-mes';
+        var flm = document.createElement('span');
+        flm.className = 'flecha';
+        flm.textContent = abiertoM ? '\u25be' : '\u25b8';
+        mh.appendChild(flm);
+        mh.appendChild(document.createTextNode(bloque.n));
+        var nmS = document.createElement('span');
+        nmS.className = 'n';
+        nmS.textContent = '(' + nm + ')';
+        mh.appendChild(nmS);
+        mh.onclick = function () { alternarBit(claveM, abiertoM); };
+        cont.appendChild(mh);
+        if (!abiertoM) return;
+
+        var fechas = Object.keys(bloque.fechas).sort(function (a, b) {
+          var ta = new Date(a.split('/').reverse().join('-')).getTime();
+          var tb = new Date(b.split('/').reverse().join('-')).getTime();
+          return (isNaN(tb) ? 0 : tb) - (isNaN(ta) ? 0 : ta);
+        });
+        fechas.forEach(function (fe) {
+          var claveF = 'f:' + p + '|' + c + '|' + fe;
+          var listaF = bloque.fechas[fe];
+          var abiertaF = abiertoDe(claveF, true);
+          var fh = document.createElement('div');
+          fh.className = 'bit-fecha';
+          var flf = document.createElement('span');
+          flf.className = 'flecha';
+          flf.textContent = abiertaF ? '\u25be' : '\u25b8';
+          fh.appendChild(flf);
+          fh.appendChild(document.createTextNode(fe + ' '));
+          var nf = document.createElement('span');
+          nf.className = 'n';
+          nf.textContent = '(' + listaF.length + ')';
+          fh.appendChild(nf);
+          fh.onclick = function () { alternarBit(claveF, abiertaF); };
+          cont.appendChild(fh);
+          if (!abiertaF) return;
+          listaF.forEach(function (b) {
+            if (est.bitEdit && String(est.bitEdit.id) === String(b.id)) {
+              cont.appendChild(formEditarBit(b));
+              return;
+            }
+            var it = document.createElement('div');
+            it.className = 'bit-item';
+            var tx = document.createElement('span');
+            tx.className = 'txt';
+            tx.textContent = String(b.decision || '').trim();
+            if (b.toma) {
+              var q = document.createElement('span');
+              q.className = 'quien';
+              q.textContent = '  \u00b7 ' + b.toma;
+              tx.appendChild(q);
+            }
+            it.appendChild(tx);
+            var be = document.createElement('button');
+            be.type = 'button';
+            be.className = 'bit-edit';
+            be.textContent = 'Editar';
+            be.title = 'Cambiar el texto o moverlo de proyecto o cuenta';
+            be.onclick = function (ev) {
+              if (ev && ev.stopPropagation) ev.stopPropagation();
+              est.bitEdit = {
+                id: b.id,
+                decision: String(b.decision || ''),
+                proyecto: p,
+                cuenta: c,
+                fecha: fechaISODeBit(b)
+              };
+              pintarBitacora();
             };
-            pintarBitacora();
-          };
-          it.appendChild(be);
-          cont.appendChild(it);
+            it.appendChild(be);
+            cont.appendChild(it);
+          });
         });
       });
     });
