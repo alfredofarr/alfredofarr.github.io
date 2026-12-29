@@ -154,6 +154,10 @@
   .piso-card:hover{border-color:#111827}
   .piso-card .foto{aspect-ratio:4/3;border-radius:0;overflow:hidden;background:#f1f5f9;display:flex;align-items:center;justify-content:center}
   .piso-card .foto img{width:100%;height:100%;object-fit:cover;display:block}
+  .piso-card.sin-foto{padding:12px 14px 14px;gap:2px}
+  .piso-card.sin-foto .nom{font-size:16px;padding:0;margin:0}
+  .piso-card.sin-foto .meta{padding:0}
+  .piso-card.sin-foto .desc{padding:0}
   .piso-card .foto.vacia{border:0;border-bottom:1px dashed #cbd5e1;background:#fafafa;color:#94a3b8;font-size:12px}
   .piso-card .nom{font-weight:800;font-size:17px;padding:0 12px;margin-top:4px}
   .piso-card .meta{font-size:11px;color:var(--suave);letter-spacing:.05em;text-transform:uppercase;padding:0 12px}
@@ -566,7 +570,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v52';
+var VERSION = 'v53';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -3767,33 +3771,29 @@ function pintarMesa() {
           if (String(datoP.logo || '').trim()) urlsP = [String(datoP.logo).trim()];
           if (String(datoP.desc || '').trim()) descP = String(datoP.desc).trim();
         }
+        var sinLogo = !urlsP.length;
         var card = document.createElement('button');
         card.type = 'button';
-        card.className = 'piso-card' + (est.pisosVista === 'lista' ? ' lista' : '');
-        var foto = document.createElement('div');
-        foto.className = 'foto';
-        if (urlsP.length) {
+        card.className = 'piso-card' + (est.pisosVista === 'lista' ? ' lista' : '') + (sinLogo ? ' sin-foto' : '');
+        var nom = document.createElement('div');
+        nom.className = 'nom';
+        nom.textContent = p;
+        if (!sinLogo) {
+          var foto = document.createElement('div');
+          foto.className = 'foto';
           var im = document.createElement('img');
           im.src = miniaturaDe(urlsP[0]);
           im.alt = p;
           im.loading = 'lazy';
           foto.appendChild(im);
-        } else {
-          foto.className = 'foto vacia';
-          var ph = document.createElement('span');
-          ph.textContent = 'Sin logo todavía';
-          foto.appendChild(ph);
+          card.appendChild(foto);
         }
-        var nom = document.createElement('div');
-        nom.className = 'nom';
-        nom.textContent = p;
         var meta = document.createElement('div');
         meta.className = 'meta';
         meta.textContent = (totP === 1 ? '1 tarea' : totP + ' tareas') + ' \u00b7 ' + (nOfi === 1 ? '1 oficina' : nOfi + ' oficinas');
         var ds = document.createElement('div');
         ds.className = 'desc';
         ds.textContent = descP || 'Sin descripción todavía';
-        card.appendChild(foto);
         card.appendChild(nom);
         card.appendChild(meta);
         card.appendChild(ds);
