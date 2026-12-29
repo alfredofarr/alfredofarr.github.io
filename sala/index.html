@@ -199,6 +199,19 @@
   #ofiBarra .ofi-chip{border:1px solid var(--linea);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
   #ofiBarra .ofi-chip.act{background:var(--negro);color:#fff;border-color:var(--negro)}
   .acc-rol{margin:0 0 8px;font-size:14px}
+  #chatEnv{display:flex;gap:18px;align-items:flex-start}
+  #chats{flex:0 0 210px;display:flex;flex-direction:column;gap:4px;position:sticky;top:10px}
+  #chats .ch{border:1px solid var(--linea);background:#fff;border-radius:10px;padding:9px 11px;font-size:13.5px;text-align:left;font-weight:600}
+  #chats .ch.act{background:var(--negro);color:#fff;border-color:var(--negro)}
+  #chats .ch .n{display:block;font-weight:400;font-size:11.5px;opacity:.7}
+  #chatLado{flex:1 1 auto;min-width:0}
+  #btnChats{display:none;margin:0 0 10px;border:1px solid var(--linea);background:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700}
+  @media (max-width:760px){
+    #chatEnv{display:block}
+    #chats{position:fixed;left:0;top:0;bottom:0;z-index:40;width:76%;max-width:320px;background:#fff;padding:14px;overflow:auto;box-shadow:0 0 30px rgba(0,0,0,.25);display:none}
+    #chats.abierta{display:flex}
+    #btnChats{display:inline-block}
+  }
   .acc-prompt{font-size:13px;line-height:1.5;min-height:180px;resize:vertical}
   .acc-fila-rev{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:14px}
   .acc-fila-rev input{width:82px;text-align:center;padding:7px 8px}
@@ -335,6 +348,10 @@
 
   <!-- ================= SALA ================= -->
   <section id="vista-sala">
+    <button type="button" id="btnChats" class="oculto">Chats</button>
+    <div id="chatEnv">
+    <aside id="chats"></aside>
+    <div id="chatLado">
     <div id="avisoSemana" class="t-meta" style="margin:2px 0 10px">Los mensajes de la sala y los mensajes directos se borran solos a la semana.</div>
     <div id="pendientesRed" class="t-meta oculto" style="margin:0 0 10px;color:#b45309"></div>
     <div id="resumen" class="oculto"></div>
@@ -346,6 +363,8 @@
 
     <div id="mensajes"></div>
     <div id="vacio" class="oculto">Todavia no hay mensajes. Escribe el primero.</div>
+    </div>
+    </div>
   </section>
 
   <!-- ================= MURAL (el corcho) ================= -->
@@ -570,7 +589,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v54';
+var VERSION = 'v55';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -634,6 +653,7 @@ var est = {
   pisoAbierto: localStorage.getItem('sala_piso') || '',
   oficina: (function () { try { return JSON.parse(localStorage.getItem('sala_oficina') || 'null'); } catch (e) { return null; } })(),
   plus: false,
+  chat: null,
   pisosVista: localStorage.getItem('sala_pisos_vista') || 'cuadros',
   ofiVista: localStorage.getItem('sala_ofi_vista') || 'cuadros',
   ofiAbierta: '',
@@ -1165,6 +1185,17 @@ function pintar() {
   pintarUltimos();
   pintarMensajes();
   pintarContador();
+  pintarChats();
+  if (est.chat) {
+    var todosM = est.mensajes;
+    est.mensajes = todosM.filter(function (m) {
+      return mismoNombre(m.proyecto || '', est.chat.piso) && mismoNombre(m.cuenta || '', est.chat.cuenta || '');
+    });
+    est._msgGuardados = todosM;
+  } else if (est._msgGuardados) {
+    est.mensajes = est._msgGuardados;
+    est._msgGuardados = null;
+  }
   conFiltroOficina(function () {
     if (!editando()) {
       pintarTareas();
@@ -1379,6 +1410,51 @@ function pintarContador() {
   var b = $('btnPendientes');
   b.textContent = (est.soloPendientes ? 'Ver todos' : 'Pendientes (' + n + ')');
   b.className = est.soloPendientes ? 'act' : '';
+}
+
+function chatsDisponibles() {
+  var out = [{ piso: '', cuenta: '', nombre: 'Sala principal', sub: 'chat general' }];
+  var vistos = {};
+  oficinasDeMiLlave().forEach(function (o) {
+    var clave = o.piso + '\u203a' + o.cuenta;
+    if (vistos[clave]) return;
+    vistos[clave] = true;
+    out.push({ piso: o.piso, cuenta: o.cuenta, nombre: o.cuenta || o.piso, sub: o.cuenta ? o.piso : 'piso' });
+  });
+  return out;
+}
+
+function mismoChat(a, b) {
+  if (!a || !b) return false;
+  return mismoNombre(a.piso, b.piso) && mismoNombre(a.cuenta || '', b.cuenta || '');
+}
+
+function pintarChats() {
+  var cont = $('chats');
+  if (!cont) return;
+  cont.innerHTML = '';
+  var lista = chatsDisponibles();
+  lista.forEach(function (c) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ch' + (mismoChat(est.chat, c) ? ' act' : '');
+    var t = document.createElement('span');
+    t.textContent = c.nombre;
+    b.appendChild(t);
+    var n = document.createElement('span');
+    n.className = 'n';
+    n.textContent = c.sub;
+    b.appendChild(n);
+    b.onclick = function () {
+      est.chat = c.piso ? c : null;
+      cont.classList.remove('abierta');
+      if (est.vista !== 'sala') cambiarVista('sala');
+      pintar();
+    };
+    cont.appendChild(b);
+  });
+  var bc = $('btnChats');
+  if (bc) bc.onclick = function () { cont.classList.toggle('abierta'); };
 }
 
 function pintarMensajes() {
@@ -4498,6 +4574,7 @@ function enviar() {
 
   var id = 'c' + Date.now() + Math.random().toString(36).slice(2, 6);
   var payload = { action: 'send', name: est.nombre, text: texto, id: id };
+  if (est.chat) { payload.proyecto = est.chat.piso; payload.cuenta = est.chat.cuenta || ''; }
   if (est.cita) payload.replyTo = est.cita.id;
 
   est.enviando = true;
