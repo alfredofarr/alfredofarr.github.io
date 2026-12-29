@@ -6,6 +6,7 @@
 <title>Sala FARR</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111111">
+<script>try{if(localStorage.getItem("sala_modo")==="oscuro")document.documentElement.setAttribute("data-modo","oscuro");}catch(e){}</script>
 <style>
 :root{
   --negro:#111111; --gris:#6b6b6b; --linea:#e6e6e6; --fondo:#ffffff; --suave:#f6f6f6;
@@ -128,6 +129,38 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;margin:0}
 #formCaja .cancelar{width:100%;margin-top:8px;padding:12px;color:var(--gris)}
 #aviso{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:var(--negro);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:70}
 #aviso.on{opacity:1}
+
+/* modo */
+.modo{display:flex;gap:8px;margin-top:10px}
+.modo button{flex:1;padding:13px;border:1px solid var(--linea);border-radius:12px;font-size:15px}
+.modo button.act{border-color:var(--negro);font-weight:600;background:var(--suave)}
+html[data-modo="oscuro"]{
+  --negro:#f2f2f2; --gris:#a1a1a1; --linea:#2c2c2c; --fondo:#111111; --suave:#1c1c1c;
+}
+html[data-modo="oscuro"] #barra,
+html[data-modo="oscuro"] #panel,
+html[data-modo="oscuro"] #comp,
+html[data-modo="oscuro"] #abajo,
+html[data-modo="oscuro"] #hojaCaja{background:#151515}
+html[data-modo="oscuro"] #clave,
+html[data-modo="oscuro"] #nuevaSalaNombre,
+html[data-modo="oscuro"] #texto,
+html[data-modo="oscuro"] #formCaja input,
+html[data-modo="oscuro"] #formCaja textarea,
+html[data-modo="oscuro"] #formCaja select{background:#1a1a1a;color:#f2f2f2}
+html[data-modo="oscuro"] #btnEntrar,
+html[data-modo="oscuro"] #btnCrearSala,
+html[data-modo="oscuro"] #btnEnviar,
+html[data-modo="oscuro"] #formCaja .ok,
+html[data-modo="oscuro"] #aviso{background:#f2f2f2;color:#111}
+html[data-modo="oscuro"] .msg.mio .texto{background:#f2f2f2;color:#111}
+html[data-modo="oscuro"] .sala-op:active,
+html[data-modo="oscuro"] .ofi:active,
+html[data-modo="oscuro"] .acc:active,
+html[data-modo="oscuro"] .puntos:active{background:#242424}
+html[data-modo="oscuro"] #errorClave,
+html[data-modo="oscuro"] .acc.rojo{color:#f87171}
+html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
 </style>
 </head>
 <body>
@@ -649,10 +682,41 @@ function pintarMural() {
   grupo('Avisos', avisos.slice(-10), false);
 }
 
+function modoActual() {
+  try { return localStorage.getItem('sala_modo') === 'oscuro' ? 'oscuro' : 'claro'; } catch (e) { return 'claro'; }
+}
+function aplicarModo(m) {
+  if (m === 'oscuro') document.documentElement.setAttribute('data-modo', 'oscuro');
+  else document.documentElement.removeAttribute('data-modo');
+  var tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.setAttribute('content', m === 'oscuro' ? '#111111' : '#ffffff');
+}
+function ponerModo(m) {
+  try { localStorage.setItem('sala_modo', m); } catch (e) {}
+  aplicarModo(m);
+  pintarConfig();
+}
+
 function pintarConfig() {
   var cont = $('configCuerpo');
   if (!cont) return;
   cont.innerHTML = '';
+
+  var hm = document.createElement('div');
+  hm.className = 'm-tit';
+  hm.textContent = 'Modo';
+  cont.appendChild(hm);
+  var mm = document.createElement('div');
+  mm.className = 'modo';
+  [['claro', 'Claro'], ['oscuro', 'Oscuro']].forEach(function (par) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = par[1];
+    if (modoActual() === par[0]) b.className = 'act';
+    b.onclick = function () { ponerModo(par[0]); };
+    mm.appendChild(b);
+  });
+  cont.appendChild(mm);
 
   var h1 = document.createElement('div');
   h1.className = 'm-tit';
