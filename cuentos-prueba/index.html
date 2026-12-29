@@ -102,7 +102,7 @@
             <button type="button" class="primary" id="btn-usar">Usar esta caricatura</button>
             <button type="button" class="add" id="btn-otra">Generar otra</button>
           </div>
-          <p class="hint">La descripción se puede corregir a mano antes de guardar.</p>
+          <p class="hint">Se guarda la hoja completa como referencia y en la ficha del personaje se ve la vista de frente. La descripción se puede corregir a mano.</p>
         </div>
       </div>
     </div>
@@ -156,7 +156,7 @@
   'use strict';
   var MOTOR = 'https://cuentos-portadas.alfredofarr.workers.dev';
   var $ = function(id){ return document.getElementById(id); };
-  var fotoData = null, caricatura = null, portadas = [];
+  var fotoData = null, caricatura = null, vistaFrente = null, portadas = [];
   var DEMO = /[?&]demo=1/.test(location.search) || !MOTOR;
   function svg(txt, w, h, bg){
     var s = '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><rect width="100%" height="100%" fill="'+bg+'"/>' +
@@ -185,6 +185,22 @@
     });
   }
 
+  // La hoja de caricatura trae tres vistas (frente, perfil, espalda). Se guarda completa como
+  // referencia para las ilustraciones, y para la ficha del personaje se recorta la vista de frente.
+  function recortarFrente(uri){
+    return new Promise(function(res){
+      var img = new Image();
+      img.onload = function(){
+        var w = Math.round(img.width / 3), h = img.height;
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h, 0, 0, w, h);
+        res(c.toDataURL('image/jpeg', 0.92));
+      };
+      img.onerror = function(){ res(uri); };
+      img.src = uri;
+    });
+  }
+
   function llamar(payload){
     if (DEMO) {
       return new Promise(function(res){
@@ -198,7 +214,7 @@
     return fetch(MOTOR + '/api', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ photo: payload.foto })
+      body: JSON.stringify({ photo: payload.foto, titulo: $('titulo').value.trim(), aventura: $('tema').value.trim() })
     })
       .then(function(r){ return r.json(); })
       .then(function(r){ if (!r || !r.ok) throw new Error((r && r.error) || 'El motor no respondió.'); return r; });
@@ -224,9 +240,10 @@
     $('btn-caricatura').disabled = true;
     try {
       var r = await llamar({ foto: fotoData });
-      caricatura = r.caricatura;
+      caricatura = r.caricatura;          // hoja completa: es la referencia para las ilustraciones
+      vistaFrente = await recortarFrente(caricatura);
       portadas = r.portadas || [];
-      $('img-caricatura').src = caricatura;
+      $('img-caricatura').src = vistaFrente;
       $('desc-guardada').value = $('apariencia').value.trim();
       $('resultado1').hidden = false;
       fotoData = null;
@@ -243,7 +260,7 @@
 
   $('btn-usar').addEventListener('click', function(){
     if (!caricatura) return;
-    $('img-guardada').src = caricatura;
+    $('img-guardada').src = vistaFrente || caricatura;
     $('nombre-guardado').textContent = ($('nombre').value.trim() || 'Protagonista') + ' · ' + $('edad').value + ' años';
     $('desc-texto').textContent = $('desc-guardada').value;
     $('guardado1').hidden = false;
