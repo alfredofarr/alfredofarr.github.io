@@ -131,7 +131,7 @@
     <div class="field"><label for="titulo">Título del cuento</label><input id="titulo" maxlength="80" value="" placeholder="Mateo y el faro de las estrellas" autocomplete="off"></div>
     <div class="field"><label for="tema">Mundo o aventura (para la portada)</label><input id="tema" maxlength="120" placeholder="faro junto al mar, noche estrellada" autocomplete="off"></div>
     <div class="acciones"><button type="button" class="primary" id="btn-portadas">Generar 3 opciones</button></div>
-    <p class="aviso-costo">Las tres portadas ya vienen de la llamada de la caricatura, así que no cuestan aparte. La primera tanda va incluida en el pedido; cada tanda extra se le cobra al cliente.</p>
+    <p class="aviso-costo">Las tres portadas vienen en la misma llamada de la caricatura y todo entra en las 10,000 neuronas gratis del día. Las tandas extra no se le cobran a nadie: si se acaba la cuota del día, se avisa que lo intente mañana. Nunca se paga de más ni se pide tarjeta.</p>
     <p class="estado" id="estado2" role="status"></p>
     <div class="portadas" id="portadas" hidden></div>
     <div id="elegida" hidden>
@@ -145,7 +145,7 @@
     <div class="eyebrow">Resumen</div>
     <h2>Qué se guarda y qué no</h2>
     <div class="resumen-lista">
-      <div><b>Se guarda</b><span>la caricatura de cada personaje (imagen) y su descripción (texto), más la portada elegida.</span></div>
+      <div><b>Se guarda</b><span>la caricatura de cada personaje (imagen) y su descripción (texto), más la portada elegida. El invitado sin cuenta la guarda en este navegador; si después crea cuenta, se le pasa.</span></div>
       <div><b>No se guarda</b><span>la foto real. Se usa como referencia en la llamada al modelo y se descarta; no se sube a Drive ni a la hoja de pedidos.</span></div>
       <div><b>Pendiente</b><span>avisar en el aviso de privacidad que la foto se manda a fal.ai como referencia para generar la caricatura.</span></div>
     </div>
@@ -217,7 +217,12 @@
       body: JSON.stringify({ photo: payload.foto, titulo: $('titulo').value.trim(), aventura: $('tema').value.trim() })
     })
       .then(function(r){ return r.json(); })
-      .then(function(r){ if (!r || !r.ok) throw new Error((r && r.error) || 'El motor no respondió.'); return r; });
+      .then(function(r){
+        if (r && r.ok) return r;
+        var e = String((r && r.error) || '');
+        if (/cuota|quota|limit|rate|429|neuron/i.test(e)) throw new Error('Hoy se acabó la cuota gratis de imágenes. Intenta mañana; no hay que pagar nada.');
+        throw new Error(e || 'El motor no respondió.');
+      });
   }
 
   $('foto').addEventListener('change', async function(ev){
