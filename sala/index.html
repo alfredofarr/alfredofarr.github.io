@@ -570,7 +570,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v53';
+var VERSION = 'v54';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -3812,7 +3812,7 @@ function pintarMesa() {
   }
 
   var dentroPiso = !!(est.pisoAbierto && conocidos.indexOf(est.pisoAbierto) >= 0);
-  var listaPisos = dentroPiso ? [est.pisoAbierto] : conocidos.concat(extras);
+  var listaPisos = est.oficina ? [est.oficina.piso] : (dentroPiso ? [est.pisoAbierto] : []);
   listaPisos.forEach(function (p) {
     var claveP = 'p:' + p;
     var total = 0;
