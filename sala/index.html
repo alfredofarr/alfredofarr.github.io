@@ -358,7 +358,7 @@
 
   <!-- ================= TAREAS ================= -->
   <section id="vista-tareas" class="oculto">
-    <div class="caja">
+    <div class="caja" id="cajaTarea">
       <h3>Nueva tarea</h3>
       <label for="tTitulo">Titulo</label>
       <input id="tTitulo" placeholder="Que hay que hacer">
@@ -470,7 +470,7 @@
 
   <!-- ================= NOTAS PARA INSTINCT ================= -->
   <section id="vista-notas" class="oculto">
-    <div class="caja">
+    <div class="caja" id="cajaNota">
       <h3>Notas para Instinct</h3>
       <p class="t-meta" style="margin-top:0">Qué agregar, qué cambiar, qué no funciona. Una nota corta y listo. Cada nota queda con su fecha y su marca de atendida.</p>
       <textarea id="notaTexto" rows="2" placeholder="Escribe la nota"></textarea>
@@ -629,6 +629,7 @@ var est = {
   mesaAbierto: {},
   pisoAbierto: localStorage.getItem('sala_piso') || '',
   oficina: (function () { try { return JSON.parse(localStorage.getItem('sala_oficina') || 'null'); } catch (e) { return null; } })(),
+  plus: false,
   pisosVista: localStorage.getItem('sala_pisos_vista') || 'cuadros',
   ofiVista: localStorage.getItem('sala_ofi_vista') || 'cuadros',
   ofiAbierta: '',
@@ -1060,6 +1061,32 @@ function pintarOfiBarra() {
   donde.className = 'donde';
   donde.textContent = est.oficina.cuenta ? (est.oficina.piso + ' \u203a ' + est.oficina.cuenta) : est.oficina.piso;
   barra.appendChild(donde);
+  var bPlus = document.createElement('button');
+  bPlus.type = 'button';
+  bPlus.className = 'ofi-chip' + (est.plus ? ' act' : '');
+  bPlus.style.fontWeight = '800';
+  bPlus.style.fontSize = '15px';
+  bPlus.style.padding = '4px 12px';
+  bPlus.textContent = est.plus ? '\u00d7' : '+';
+  bPlus.title = 'Agregar';
+  bPlus.onclick = function () {
+    est.plus = !est.plus;
+    var cT = $('cajaTarea');
+    if (cT) cT.classList.toggle('oculto', !(est.plus && est.vista === 'tareas'));
+    var cN = $('cajaNota');
+    if (cN) cN.classList.toggle('oculto', !(est.plus && est.vista === 'notas'));
+    pintarOfiBarra();
+    if (est.plus) {
+      var t = (est.vista === 'notas') ? cN : (est.vista === 'tareas' ? cT : null);
+      if (t) {
+        t.classList.remove('oculto');
+        t.scrollIntoView({ block: 'center' });
+        var inp = t.querySelector('input,textarea');
+        if (inp) inp.focus();
+      }
+    }
+  };
+  barra.appendChild(bPlus);
   [['tareas', 'Tareas'], ['notas', 'Notas'], ['mural', 'Mural'], ['proyectos', 'Mesa'], ['agentes', 'Agentes'], ['bitacora', 'Bit\u00e1cora'], ['accesos', 'Accesos']].forEach(function (par) {
     if (par[0] === 'accesos' && !est.maestro) return;
     var b = document.createElement('button');
@@ -3802,16 +3829,6 @@ function pintarMesa() {
     fl.textContent = abiertoP ? '\u25be' : '\u25b8';
     h.appendChild(fl);
     h.appendChild(document.createTextNode('Piso \u00b7 ' + p + ' (' + total + ')'));
-    var bMas = document.createElement('button');
-    bMas.type = 'button';
-    bMas.className = 'bit-mas';
-    bMas.textContent = '+ Agregar';
-    bMas.title = 'Anotar una tarea en ' + p;
-    bMas.onclick = function (ev) {
-      if (ev && ev.stopPropagation) ev.stopPropagation();
-      irAFormularioMesa(p, '');
-    };
-    h.appendChild(bMas);
     h.onclick = function () { alternarMesa(claveP, abiertoP); };
     cont.appendChild(h);
     if (!abiertoP) return;
@@ -4158,16 +4175,6 @@ function pintarBitacora() {
     fl.textContent = abiertoP ? '\u25be' : '\u25b8';
     h.appendChild(fl);
     h.appendChild(document.createTextNode('Piso \u00b7 ' + p + ' (' + total + ')'));
-    var bMas = document.createElement('button');
-    bMas.type = 'button';
-    bMas.className = 'bit-mas';
-    bMas.textContent = '+ Agregar';
-    bMas.title = 'Anotar algo hecho en ' + p;
-    bMas.onclick = function (ev) {
-      if (ev && ev.stopPropagation) ev.stopPropagation();
-      irAFormularioBit(p, '');
-    };
-    h.appendChild(bMas);
     h.onclick = function () { alternarBit(claveP, abiertoP); };
     cont.appendChild(h);
     if (!abiertoP) return;
@@ -5257,6 +5264,11 @@ function cambiarVista(v) {
     return;
   }
   $('compositor').classList.toggle('oculto', v !== 'sala' || !!est.oficina);
+  if (v !== 'tareas' && v !== 'notas') est.plus = false;
+  var cT0 = $('cajaTarea');
+  if (cT0) cT0.classList.toggle('oculto', !(est.plus && v === 'tareas'));
+  var cN0 = $('cajaNota');
+  if (cN0) cN0.classList.toggle('oculto', !(est.plus && v === 'notas'));
   pintarOfiBarra();
   if (v === 'accesos') pintarAccesos();
   setTimeout(function () { if (est.vista === v) marcarVistaVista(v); }, 5000);
