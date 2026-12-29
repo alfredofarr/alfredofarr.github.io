@@ -564,7 +564,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v48';
+var VERSION = 'v49';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -1008,8 +1008,17 @@ function verOficina(p, c) {
   });
 }
 
+function pisosVisibles() {
+  var n = 0;
+  PROYECTOS_BIT.forEach(function (p) {
+    if (verPiso(p.n)) { n++; return; }
+    if (p.cuentas.some(function (c) { return verOficina(p.n, c); })) n++;
+  });
+  return n;
+}
+
 function pintarBloqueo() {
-  var bloqueado = !est.maestro && !tieneAccesos();
+  var bloqueado = !est.maestro && pisosVisibles() === 0;
   var el = $('soloSala');
   if (el) el.classList.toggle('oculto', !bloqueado);
   var tabs = $('tabs');
@@ -4975,7 +4984,7 @@ function cambiarVista(v) {
   Array.prototype.forEach.call($('tabs').children, function (b) {
     b.className = (b.dataset.vista === v) ? 'act' : '';
   });
-  if (!est.maestro && !tieneAccesos()) {
+  if (!est.maestro && pisosVisibles() === 0) {
     ['sala', 'mural', 'tareas', 'proyectos', 'agentes', 'bitacora', 'notas', 'accesos'].forEach(function (x) {
       $('vista-' + x).classList.add('oculto');
     });
