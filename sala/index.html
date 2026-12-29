@@ -557,7 +557,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v46';
+var VERSION = 'v47';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -4786,17 +4786,33 @@ function agregarPersona() {
   var campo = $('accNombre');
   var txt = String(campo.value || '').trim();
   if (!txt) { $('accAviso').textContent = 'Escribe el correo o el nombre.'; return; }
-  var nombre = txt.indexOf('@') >= 0 ? txt.split('@')[0] : txt;
+  var esCorreo = txt.indexOf('@') >= 0;
+  var nombre = esCorreo ? txt.split('@')[0] : txt;
   nombre = nombre.charAt(0).toUpperCase() + nombre.slice(1);
+  var antes = (est.personas || []).filter(function (x) { return String(x.nombre) === nombre; })[0];
+  var cuerpo = { action: 'persona_set', nombre: nombre };
+  if (esCorreo) cuerpo.correo = txt;
+  if (antes && String(antes.llave || '').trim()) {
+    $('accAviso').textContent = 'Guardando...';
+    apiPost(cuerpo)
+      .then(function () { return new Promise(function (r) { setTimeout(r, 600); }); })
+      .then(refrescar)
+      .then(function () {
+        $('accAviso').textContent = nombre + ' ya tiene llave.';
+        campo.value = '';
+        pintarAccesos();
+      })
+      .catch(function () { $('accAviso').textContent = 'No se pudo guardar.'; });
+    return;
+  }
   $('accAviso').textContent = 'Guardando...';
-  apiPost({ action: 'persona_set', nombre: nombre, correo: txt.indexOf('@') >= 0 ? txt : '' })
+  apiPost(cuerpo)
     .then(function () { return new Promise(function (r) { setTimeout(r, 700); }); })
     .then(refrescar)
     .then(function () {
       var p = (est.personas || []).filter(function (x) { return String(x.nombre) === nombre; })[0];
-      if (!p) { $('accAviso').textContent = 'No se pudo guardar.'; return; }
-      if (p.ya_tenia || (p.llave && p.creada && false)) { $('accAviso').textContent = nombre + ' ya tiene llave.'; }
-      else { $('accAviso').textContent = 'Llave creada para ' + nombre + ': ' + p.llave + '. Cópiala y mándasela.'; }
+      if (!p || !String(p.llave || '').trim()) { $('accAviso').textContent = 'No se pudo guardar.'; return; }
+      $('accAviso').textContent = 'Llave creada para ' + nombre + ': ' + p.llave + '. Cópiala y mándasela.';
       campo.value = '';
       pintarAccesos();
     })
@@ -4804,7 +4820,9 @@ function agregarPersona() {
 }
 
 function setPermiso(nombre, campo, valor) {
-  apiPost({ action: 'persona_set', nombre: nombre, correo: undefined, estructura: campo === 'estructura' ? valor : undefined, oficinas: campo === 'oficinas' ? valor : undefined })
+  var cuerpo = { action: 'persona_set', nombre: nombre };
+  cuerpo[campo] = valor;
+  apiPost(cuerpo)
     .then(function () { return new Promise(function (r) { setTimeout(r, 500); }); })
     .then(refrescar)
     .then(pintarAccesos)
