@@ -3668,7 +3668,9 @@ function pintarMesa() {
   };
 
   var dirP = $('pisosMesa');
-  if (dirP) {
+  if (dirP && est.oficina) { dirP.innerHTML = ''; dirP.classList.add('oculto'); }
+  if (dirP && !est.oficina) {
+    dirP.classList.remove('oculto');
     dirP.innerHTML = '';
     if (est.pisoAbierto && conocidos.indexOf(est.pisoAbierto) >= 0) {
       var volver = document.createElement('button');
@@ -3792,6 +3794,7 @@ function pintarMesa() {
     });
     var abiertoP = dentroPiso ? true : abiertoDe(claveP, false);
 
+    if (est.oficina) { /* dentro de la oficina no se repite el piso */ } else {
     var h = document.createElement('div');
     h.className = 'bit-proy';
     var fl = document.createElement('span');
@@ -3812,6 +3815,7 @@ function pintarMesa() {
     h.onclick = function () { alternarMesa(claveP, abiertoP); };
     cont.appendChild(h);
     if (!abiertoP) return;
+    }
 
     var definido = null;
     PROYECTOS_BIT.forEach(function (x) { if (x.n === p) definido = x; });
@@ -3831,7 +3835,9 @@ function pintarMesa() {
     }
 
     var aRender = ordenadas;
-    if (dentroPiso && est.ofiVista === 'cuadros') {
+    if (est.oficina) {
+      aRender = [est.oficina.cuenta].filter(function (c) { return ordenadas.indexOf(c) >= 0; });
+    } else if (dentroPiso && est.ofiVista === 'cuadros') {
       var gOfi = document.createElement('div');
       gOfi.className = 'ofis-cuadros';
       ordenadas.forEach(function (c) {
@@ -3867,7 +3873,7 @@ function pintarMesa() {
       var claveC = 'c:' + p + '|' + c;
       var n = 0;
       Object.keys(arbol[p][c]).forEach(function (mk) { n += arbol[p][c][mk].tareas.length; });
-      var abiertaC = abiertoDe(claveC, false);
+      var abiertaC = est.oficina ? true : abiertoDe(claveC, false);
 
       var ch = document.createElement('div');
       ch.className = 'bit-cuenta';
