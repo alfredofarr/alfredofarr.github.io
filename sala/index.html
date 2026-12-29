@@ -388,7 +388,7 @@
 
   <!-- ================= MESA (proyectos) ================= -->
   <section id="vista-proyectos" class="oculto">
-    <div class="caja">
+    <div class="caja" id="cajaMesa">
       <h3>Anotar en la mesa</h3>
       <p class="t-meta" style="margin-top:0">El desglose de cada proyecto: sus tareas y la meta u objetivo de cada una. Lo que ya se hizo se anota en la bitácora.</p>
       <div class="fila">
@@ -1077,7 +1077,7 @@ function pintarOfiBarra() {
     if (cN) cN.classList.toggle('oculto', !(est.plus && est.vista === 'notas'));
     pintarOfiBarra();
     if (est.plus) {
-      var t = (est.vista === 'notas') ? cN : (est.vista === 'tareas' ? cT : null);
+      var t = (est.vista === 'notas') ? cN : (est.vista === 'tareas' ? cT : (est.vista === 'proyectos' ? $('cajaMesa') : null));
       if (t) {
         t.classList.remove('oculto');
         t.scrollIntoView({ block: 'center' });
@@ -5264,13 +5264,16 @@ function cambiarVista(v) {
     return;
   }
   $('compositor').classList.toggle('oculto', v !== 'sala' || !!est.oficina);
-  if (v !== 'tareas' && v !== 'notas') est.plus = false;
+  if (v !== 'tareas' && v !== 'notas' && v !== 'proyectos') est.plus = false;
+  var cM = $('cajaMesa');
+  if (cM) cM.classList.toggle('oculto', !(est.plus && v === 'proyectos'));
   var cT0 = $('cajaTarea');
   if (cT0) cT0.classList.toggle('oculto', !(est.plus && v === 'tareas'));
   var cN0 = $('cajaNota');
   if (cN0) cN0.classList.toggle('oculto', !(est.plus && v === 'notas'));
   pintarOfiBarra();
   if (v === 'accesos') pintarAccesos();
+  if (est.oficina) pintar();
   setTimeout(function () { if (est.vista === v) marcarVistaVista(v); }, 5000);
   if (v === 'sala') {
     setTimeout(function () { window.scrollTo(0, document.body.scrollHeight); }, 50);
