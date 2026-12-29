@@ -181,6 +181,14 @@
   .ofi-card .nom{font-weight:800;font-size:14px}
   .ofi-card .meta{font-size:11px;color:var(--suave);letter-spacing:.05em;text-transform:uppercase}
   .ofi-card .desc{font-size:12px;color:#4b5563;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .acc-persona{border:1px solid var(--linea);border-radius:12px;background:#fff;margin:10px 0;overflow:hidden}
+  .acc-cab{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
+  .acc-cab .nom{font-weight:800}
+  .acc-cab .t-meta{margin-left:auto;font-size:12px}
+  .acc-cuerpo{padding:4px 14px 14px;border-top:1px solid var(--linea)}
+  .acc-cuerpo .tt{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--suave);margin:12px 0 6px}
+  .acc-sw{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px;cursor:pointer}
+  .acc-sw input{width:18px;height:18px}
   .piso-volver{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--linea);background:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer;margin:14px 0 2px}
   .nota{margin:10px 0 4px 12px}
   .nota-txt{font-size:12px;color:var(--suave);line-height:1.4;display:flex;gap:8px;align-items:flex-start}
@@ -297,6 +305,7 @@
   </nav>
   <span id="ver" class="ver" title="Version de la pagina (toca para recargar)">v10</span>
   <span id="estado">conectando</span>
+  <button id="btnAccesos" class="oculto" title="Accesos: quien entra y que puede hacer">Accesos</button>
   <button id="btnClave" title="Cambiar la clave de la sala">clave</button>
 </div>
 
@@ -465,6 +474,23 @@
     <div id="notasVacio" class="vacio oculto">Todavía no hay notas.</div>
   </section>
 
+  <!-- ================= ACCESOS ================= -->
+  <section id="vista-accesos" class="oculto">
+    <div class="caja">
+      <h3>Accesos</h3>
+      <p class="t-meta" style="margin-top:0">Quién entra a la sala y qué puede hacer. Cada persona o AI entra con su llave.</p>
+      <label for="accNombre">Correo o nombre de la AI</label>
+      <input id="accNombre" placeholder="lety@correo.com o Lety">
+      <div class="fila" style="margin-top:10px">
+        <div style="display:flex;align-items:flex-end">
+          <button id="btnAgregarPersona" class="tomar" style="width:100%">Agregar</button>
+        </div>
+      </div>
+      <p id="accAviso" class="t-meta" style="margin:10px 0 0"></p>
+    </div>
+    <div id="listaAccesos"></div>
+  </section>
+
   <!-- ================= BITACORA ================= -->
   <section id="vista-bitacora" class="oculto">
     <div class="caja">
@@ -531,7 +557,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v45';
+var VERSION = 'v46';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -599,6 +625,9 @@ var est = {
   pisos: [],
   maestro: true,
   estructura: true,
+  personas: [],
+  accesos: [],
+  abiertaPersona: '',
   pisoForm: false,
   pisoDraft: { nombre: '', logo: '', desc: '' },
   mesaEdit: null,
@@ -791,6 +820,8 @@ function refrescar() {
     if (data.yo && data.yo.nombre) { est.nombre = data.yo.nombre; est.maestro = false; }
     else if (data.yo) { est.maestro = true; }
     if (data.yo) est.estructura = (data.yo.estructura !== false);
+    est.personas = data.personas || [];
+    est.accesos = data.accesos || [];
     est.votosImg = data.votosImg || [];
     est.diasChat = data.diasChat || 7;
     if (data.de_copia) marcarEstado('sin conexion', 'mal');
@@ -1038,6 +1069,8 @@ function pintarNombres() {
   if (lbl) lbl.textContent = est.maestro ? 'Escribe como:' : 'Eres:';
   var bc = $('btnClave');
   if (bc) bc.classList.toggle('oculto', !est.maestro);
+  var ba = $('btnAccesos');
+  if (ba) ba.classList.toggle('oculto', !est.maestro);
   if (!est.maestro && est.nombre) {
     if (cont.dataset.fijo !== est.nombre) {
       cont.innerHTML = '';
@@ -4732,15 +4765,142 @@ function ponerEstatusProyecto(p, s) {
 }
 
 /* ---------- vistas ---------- */
+function oficinasTodas() {
+  var lista = [];
+  PROYECTOS_BIT.forEach(function (p) {
+    p.cuentas.forEach(function (c) { lista.push(p.n + ' \u203a ' + c); });
+  });
+  (est.pisos || []).forEach(function (x) {
+    var n = String(x.nombre || '').trim();
+    if (n) lista.push(n);
+  });
+  return lista;
+}
+
+function puedeAcceso(nombre, oficina) {
+  var hay = (est.accesos || []).filter(function (a) { return String(a.nombre) === String(nombre) && String(a.oficina) === String(oficina); })[0];
+  return !!(hay && hay.puede);
+}
+
+function agregarPersona() {
+  var campo = $('accNombre');
+  var txt = String(campo.value || '').trim();
+  if (!txt) { $('accAviso').textContent = 'Escribe el correo o el nombre.'; return; }
+  var nombre = txt.indexOf('@') >= 0 ? txt.split('@')[0] : txt;
+  nombre = nombre.charAt(0).toUpperCase() + nombre.slice(1);
+  $('accAviso').textContent = 'Guardando...';
+  apiPost({ action: 'persona_set', nombre: nombre, correo: txt.indexOf('@') >= 0 ? txt : '' })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 700); }); })
+    .then(refrescar)
+    .then(function () {
+      var p = (est.personas || []).filter(function (x) { return String(x.nombre) === nombre; })[0];
+      if (!p) { $('accAviso').textContent = 'No se pudo guardar.'; return; }
+      if (p.ya_tenia || (p.llave && p.creada && false)) { $('accAviso').textContent = nombre + ' ya tiene llave.'; }
+      else { $('accAviso').textContent = 'Llave creada para ' + nombre + ': ' + p.llave + '. Cópiala y mándasela.'; }
+      campo.value = '';
+      pintarAccesos();
+    })
+    .catch(function () { $('accAviso').textContent = 'No se pudo guardar.'; });
+}
+
+function setPermiso(nombre, campo, valor) {
+  apiPost({ action: 'persona_set', nombre: nombre, correo: undefined, estructura: campo === 'estructura' ? valor : undefined, oficinas: campo === 'oficinas' ? valor : undefined })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 500); }); })
+    .then(refrescar)
+    .then(pintarAccesos)
+    .catch(function () { aviso('No se pudo guardar'); });
+}
+
+function setAcceso(nombre, oficina, valor) {
+  apiPost({ action: 'acceso_set', nombre: nombre, oficina: oficina, puede: valor })
+    .then(function () { return new Promise(function (r) { setTimeout(r, 400); }); })
+    .then(refrescar)
+    .then(pintarAccesos)
+    .catch(function () { aviso('No se pudo guardar'); });
+}
+
+function pintarAccesos() {
+  var cont = $('listaAccesos');
+  if (!cont) return;
+  cont.innerHTML = '';
+  var personas = est.personas || [];
+  if (!personas.length) {
+    var v = document.createElement('div');
+    v.className = 'bit-vacio';
+    v.textContent = 'Todavía no hay nadie con llave. Agrega un correo o una AI arriba.';
+    cont.appendChild(v);
+    return;
+  }
+  personas.forEach(function (p) {
+    var nom = String(p.nombre || '');
+    var abierta = est.abiertaPersona === nom;
+    var fila = document.createElement('div');
+    fila.className = 'acc-persona';
+    var cab = document.createElement('div');
+    cab.className = 'acc-cab';
+    var fl = document.createElement('span');
+    fl.className = 'flecha';
+    fl.textContent = abierta ? '\u25be' : '\u25b8';
+    cab.appendChild(fl);
+    var n1 = document.createElement('span');
+    n1.className = 'nom';
+    n1.textContent = nom;
+    cab.appendChild(n1);
+    var sub = document.createElement('span');
+    sub.className = 't-meta';
+    sub.textContent = (p.correo || 'sin correo') + ' \u00b7 llave ' + (p.llave || 'sin llave');
+    cab.appendChild(sub);
+    cab.onclick = function () { est.abiertaPersona = abierta ? '' : nom; pintarAccesos(); };
+    fila.appendChild(cab);
+    if (abierta) {
+      var cuerpo = document.createElement('div');
+      cuerpo.className = 'acc-cuerpo';
+      [['estructura', 'Crear y cambiar pisos'], ['oficinas', 'Crear y cambiar oficinas']].forEach(function (par) {
+        var sw = document.createElement('label');
+        sw.className = 'acc-sw';
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !!p[par[0]];
+        cb.onchange = function () { setPermiso(nom, par[0], cb.checked); };
+        var tx = document.createElement('span');
+        tx.textContent = par[1];
+        sw.appendChild(cb);
+        sw.appendChild(tx);
+        cuerpo.appendChild(sw);
+      });
+      var tit = document.createElement('div');
+      tit.className = 'tt';
+      tit.textContent = 'Oficinas a las que entra';
+      cuerpo.appendChild(tit);
+      oficinasTodas().forEach(function (ofi) {
+        var sw2 = document.createElement('label');
+        sw2.className = 'acc-sw';
+        var cb2 = document.createElement('input');
+        cb2.type = 'checkbox';
+        cb2.checked = puedeAcceso(nom, ofi);
+        cb2.onchange = function () { setAcceso(nom, ofi, cb2.checked); };
+        var tx2 = document.createElement('span');
+        tx2.textContent = ofi;
+        sw2.appendChild(cb2);
+        sw2.appendChild(tx2);
+        cuerpo.appendChild(sw2);
+      });
+      fila.appendChild(cuerpo);
+    }
+    cont.appendChild(fila);
+  });
+}
+
 function cambiarVista(v) {
   est.vista = v;
-  ['sala', 'mural', 'tareas', 'proyectos', 'agentes', 'bitacora', 'notas'].forEach(function (x) {
+  ['sala', 'mural', 'tareas', 'proyectos', 'agentes', 'bitacora', 'notas', 'accesos'].forEach(function (x) {
     $('vista-' + x).classList.toggle('oculto', x !== v);
   });
   Array.prototype.forEach.call($('tabs').children, function (b) {
     b.className = (b.dataset.vista === v) ? 'act' : '';
   });
   $('compositor').classList.toggle('oculto', v !== 'sala');
+  if (v === 'accesos') pintarAccesos();
   setTimeout(function () { if (est.vista === v) marcarVistaVista(v); }, 5000);
   if (v === 'sala') {
     setTimeout(function () { window.scrollTo(0, document.body.scrollHeight); }, 50);
@@ -4774,6 +4934,8 @@ function entrar(clave) {
       est.maestro = true;
     }
     if (data.yo) est.estructura = (data.yo.estructura !== false);
+    est.personas = data.personas || [];
+    est.accesos = data.accesos || [];
     $('entrada').classList.add('oculto');
     $('barra').classList.remove('oculto');
     $('sala').classList.remove('oculto');
@@ -4903,6 +5065,9 @@ function iniciar() {
   $('btnEnviarDm').onclick = enviarDm;
   $('btnNota').onclick = mandarNota;
   $('btnCrearProyecto').onclick = crearProyecto;
+  $('btnAgregarPersona').onclick = agregarPersona;
+  $('accNombre').addEventListener('keydown', function (e) { if (e.key === 'Enter') agregarPersona(); });
+  $('btnAccesos').onclick = function () { cambiarVista('accesos'); };
   $('texto').addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); }
   });
