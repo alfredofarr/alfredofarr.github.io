@@ -168,7 +168,7 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;margin:0}
       </section>
 
       <section id="vista-config" class="vista oculto">
-        <h2 style="font-size:26px;margin-bottom:16px">ConfiguraciÃ³n</h2>
+        <h2 style="font-size:26px;margin-bottom:16px">Configuración</h2>
         <div id="configCuerpo"></div>
       </section>
 
@@ -185,7 +185,7 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;margin:0}
       <section id="vista-oficina" class="vista oculto">
         <div class="ofi-cab">
           <h2 id="ofiTitulo">Oficina</h2>
-          <button class="puntos" id="ofiPuntos" aria-label="Opciones">â¯</button>
+          <button class="puntos" id="ofiPuntos" aria-label="Opciones">⋯</button>
         </div>
         <div id="ofiCuerpo"></div>
       </section>
@@ -219,7 +219,7 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;margin:0}
 
 <script>
 /* =======================================================================
-   Sala FARR v60 â version simple: una sala, oficinas a la izquierda,
+   Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
 var VERSION = 'v60';
@@ -525,8 +525,8 @@ function pintarOficina() {
     if (t.estatus) meta.push(t.estatus);
     if (t.fecha) meta.push(fechaCorta(t.fecha));
     it.innerHTML = '<div class="txt"><div class="tit">' + esc(t.titulo) + '</div>' +
-      (meta.length ? '<div class="meta">' + esc(meta.join(' Â· ')) + '</div>' : '') + '</div>' +
-      '<button class="puntos" type="button">â¯</button>';
+      (meta.length ? '<div class="meta">' + esc(meta.join(' · ')) + '</div>' : '') + '</div>' +
+      '<button class="puntos" type="button">⋯</button>';
     it.querySelector('.puntos').onclick = function () { menuTarea(p, t); };
     return it;
   }
@@ -537,7 +537,7 @@ function pintarOficina() {
     var cab = document.createElement('button');
     cab.type = 'button';
     cab.className = 'sec-cab';
-    cab.innerHTML = '<span class="nom">' + esc(s.nombre) + '</span><span class="cuenta">' + (s.items.length || '') + '</span><span class="puntos">â¯</span>';
+    cab.innerHTML = '<span class="nom">' + esc(s.nombre) + '</span><span class="cuenta">' + (s.items.length || '') + '</span><span class="puntos">⋯</span>';
     var cuerpo = document.createElement('div');
     cuerpo.className = 'sec-cuerpo' + (s.abierta === false ? ' oculto' : '');
     cab.onclick = function (ev) {
@@ -560,7 +560,7 @@ function pintarOficina() {
     var cabS = document.createElement('button');
     cabS.type = 'button';
     cabS.className = 'sec-cab';
-    cabS.innerHTML = '<span class="nom">General</span><span class="cuenta">' + sueltas.length + '</span><span class="puntos">â¯</span>';
+    cabS.innerHTML = '<span class="nom">General</span><span class="cuenta">' + sueltas.length + '</span><span class="puntos">⋯</span>';
     var cuerpoS = document.createElement('div');
     cuerpoS.className = 'sec-cuerpo';
     cabS.onclick = function (ev) {
@@ -587,7 +587,7 @@ function pintarMensajes() {
     var d = document.createElement('div');
     var mio = mismo(m.name, est.nombre);
     d.className = 'msg' + (mio ? ' mio' : '');
-    d.innerHTML = (mio ? '' : '<div class="quien">' + esc(m.name) + ' Â· ' + horaCorta(m.ts) + '</div>') +
+    d.innerHTML = (mio ? '' : '<div class="quien">' + esc(m.name) + ' · ' + horaCorta(m.ts) + '</div>') +
       '<div class="texto">' + esc(m.text) + '</div>';
     cont.appendChild(d);
   });
@@ -633,9 +633,9 @@ function pintarMural() {
     lista.forEach(function (x) {
       var it = document.createElement('div');
       it.className = 'item';
-      var meta = esTarea ? (x.proyecto || 'sin oficina') + (x.cuenta ? ' Â· ' + x.cuenta : '') : (x.name || '');
+      var meta = esTarea ? (x.proyecto || 'sin oficina') + (x.cuenta ? ' · ' + x.cuenta : '') : (x.name || '');
       it.innerHTML = '<div class="txt"><div class="tit">' + esc(esTarea ? x.titulo : x.text) + '</div>' +
-        '<div class="meta">' + esc(meta) + '</div></div><button class="puntos" type="button">â¯</button>';
+        '<div class="meta">' + esc(meta) + '</div></div><button class="puntos" type="button">⋯</button>';
       it.querySelector('.puntos').onclick = function () {
         if (esTarea) menuTarea({ nombre: x.proyecto || '' }, x);
         else menuAviso(x);
@@ -849,7 +849,7 @@ function borrarTarea(t) {
   apiPost({ action: 'task_del', id: t.id }).then(function () { refrescar(); });
 }
 function confirmarBorrado(que, si) {
-  hoja('Â¿Borrar ' + que + '?', [
+  hoja('¿Borrar ' + que + '?', [
     { t: 'Si, borrar', rojo: true, f: function () { cerrarHoja(); si(); } },
     { t: 'Cancelar', f: cerrarHoja }
   ]);
@@ -867,7 +867,7 @@ function menuSeccion(p, s) {
     { t: 'Agregar tarea aqui', f: function () { nuevaTarea(p, s.nombre); } },
     { t: 'Cambiar nombre de la seccion', f: function () { renombrarSeccion(p, s); } },
     { t: 'Insertar imagen o enlace', f: function () { insertarImagenSeccion(p, s); } },
-    { t: 'Agregar votacion', f: function () { votacionDe(p.nombre + ' Â· ' + s.nombre); } },
+    { t: 'Agregar votacion', f: function () { votacionDe(p.nombre + ' · ' + s.nombre); } },
     { t: 'Borrar seccion', rojo: true, f: function () { borrarSeccion(p, s); } }
   ]);
 }
