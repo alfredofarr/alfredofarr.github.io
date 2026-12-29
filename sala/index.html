@@ -320,6 +320,13 @@
     <div id="chips"></div>
   </div>
 
+  <div id="soloSala" class="oculto">
+    <div class="caja" style="text-align:center;padding:40px 20px">
+      <p style="font-size:18px;font-weight:700;margin:0">Tienes acceso a esta sala</p>
+      <p class="t-meta" style="margin-top:8px">Freddy todavía no te abrió ninguna oficina.</p>
+    </div>
+  </div>
+
   <!-- ================= SALA ================= -->
   <section id="vista-sala">
     <div id="avisoSemana" class="t-meta" style="margin:2px 0 10px">Los mensajes de la sala y los mensajes directos se borran solos a la semana.</div>
@@ -557,7 +564,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v47';
+var VERSION = 'v48';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -627,6 +634,7 @@ var est = {
   estructura: true,
   personas: [],
   accesos: [],
+  misAccesos: [],
   abiertaPersona: '',
   pisoForm: false,
   pisoDraft: { nombre: '', logo: '', desc: '' },
@@ -822,6 +830,7 @@ function refrescar() {
     if (data.yo) est.estructura = (data.yo.estructura !== false);
     est.personas = data.personas || [];
     est.accesos = data.accesos || [];
+    est.misAccesos = data.misAccesos || [];
     est.votosImg = data.votosImg || [];
     est.diasChat = data.diasChat || 7;
     if (data.de_copia) marcarEstado('sin conexion', 'mal');
@@ -975,7 +984,48 @@ function editando() {
   return !!((lt && lt.contains(a)) || (lp && lp.contains(a)) || (lm && lm.contains(a)));
 }
 
+function tieneAccesos() {
+  return (est.misAccesos || []).some(function (a) { return !!a.puede; });
+}
+
+function verPiso(p) {
+  if (est.maestro) return true;
+  return (est.misAccesos || []).some(function (a) {
+    if (!a.puede) return false;
+    var o = String(a.oficina || '');
+    return o === String(p) || o.indexOf(String(p) + ' \u203a ') === 0;
+  });
+}
+
+function verOficina(p, c) {
+  if (est.maestro) return true;
+  var clave = String(p) + ' \u203a ' + String(c || '');
+  return (est.misAccesos || []).some(function (a) {
+    if (!a.puede) return false;
+    var o = String(a.oficina || '');
+    if (o === clave) return true;
+    return !c && o === String(p);
+  });
+}
+
+function pintarBloqueo() {
+  var bloqueado = !est.maestro && !tieneAccesos();
+  var el = $('soloSala');
+  if (el) el.classList.toggle('oculto', !bloqueado);
+  var tabs = $('tabs');
+  if (tabs) tabs.classList.toggle('oculto', bloqueado);
+  ['sala', 'mural', 'tareas', 'proyectos', 'agentes', 'bitacora', 'notas', 'accesos'].forEach(function (x) {
+    var s2 = $('vista-' + x);
+    if (s2 && bloqueado) s2.classList.add('oculto');
+  });
+  var comp = $('compositor');
+  if (comp && bloqueado) comp.classList.add('oculto');
+  return bloqueado;
+}
+
 function pintar() {
+  var bloqueado = pintarBloqueo();
+  if (bloqueado) return;
   pintarNombres();
   pintarVivo();
   pintarUltimos();
@@ -3477,6 +3527,12 @@ function pintarMesa() {
     if (nP && conocidos.indexOf(nP) < 0) conocidos.push(nP);
   });
   conocidos.forEach(function (nP) { if (!arbol[nP]) arbol[nP] = {}; });
+  if (!est.maestro) {
+    conocidos = conocidos.filter(function (nP) {
+      if (verPiso(nP)) return true;
+      return Object.keys(arbol[nP] || {}).some(function (c2) { return verOficina(nP, c2); });
+    });
+  }
   var extras = [];
   Object.keys(arbol).forEach(function (p) { if (conocidos.indexOf(p) < 0) extras.push(p); });
 
@@ -3643,6 +3699,7 @@ function pintarMesa() {
     Object.keys(arbol[p]).forEach(function (c) {
       if (ordenadas.indexOf(c) < 0) ordenadas.push(c);
     });
+    if (!est.maestro) ordenadas = ordenadas.filter(function (c3) { return verOficina(p, c3); });
 
     if (!ordenadas.length) {
       var vp = document.createElement('div');
@@ -3985,6 +4042,7 @@ function pintarBitacora() {
     Object.keys(arbol[p]).forEach(function (c) {
       if (ordenadas.indexOf(c) < 0) ordenadas.push(c);
     });
+    if (!est.maestro) ordenadas = ordenadas.filter(function (c3) { return verOficina(p, c3); });
 
     if (!ordenadas.length) {
       var vp = document.createElement('div');
@@ -4917,6 +4975,13 @@ function cambiarVista(v) {
   Array.prototype.forEach.call($('tabs').children, function (b) {
     b.className = (b.dataset.vista === v) ? 'act' : '';
   });
+  if (!est.maestro && !tieneAccesos()) {
+    ['sala', 'mural', 'tareas', 'proyectos', 'agentes', 'bitacora', 'notas', 'accesos'].forEach(function (x) {
+      $('vista-' + x).classList.add('oculto');
+    });
+    $('compositor').classList.add('oculto');
+    return;
+  }
   $('compositor').classList.toggle('oculto', v !== 'sala');
   if (v === 'accesos') pintarAccesos();
   setTimeout(function () { if (est.vista === v) marcarVistaVista(v); }, 5000);
@@ -4954,6 +5019,7 @@ function entrar(clave) {
     if (data.yo) est.estructura = (data.yo.estructura !== false);
     est.personas = data.personas || [];
     est.accesos = data.accesos || [];
+    est.misAccesos = data.misAccesos || [];
     $('entrada').classList.add('oculto');
     $('barra').classList.remove('oculto');
     $('sala').classList.remove('oculto');
