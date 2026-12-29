@@ -599,7 +599,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v56';
+var VERSION = 'v57';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -1819,7 +1819,7 @@ function pintarOficinaTareas(cont) {
       cu.appendChild(tt);
       var mm = document.createElement('div');
       mm.className = 'm';
-      mm.textContent = [t.asignado ? ('toma: ' + t.asignado) : 'sin due\u00f1o', t.fecha].filter(function (x) { return !!x; }).join(' \u00b7 ');
+      mm.textContent = [t.asignado ? ('toma: ' + t.asignado) : 'sin due\u00f1o', String(t.fecha || '').slice(0, 10)].filter(function (x) { return !!x; }).join(' \u00b7 ');
       cu.appendChild(mm);
       f.appendChild(cu);
       if (par[0] === 'Pendiente' && !String(t.asignado || '').trim()) {
