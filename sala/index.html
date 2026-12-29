@@ -199,6 +199,14 @@
   #ofiBarra .ofi-chip{border:1px solid var(--linea);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
   #ofiBarra .ofi-chip.act{background:var(--negro);color:#fff;border-color:var(--negro)}
   .acc-rol{margin:0 0 8px;font-size:14px}
+  #btnAnuncios{margin:0 0 12px;border:1px solid var(--linea);background:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700}
+  #anuncios{margin:0 0 14px}
+  #anuncios .anu{border:1px solid var(--linea);border-radius:12px;background:#fff;padding:12px 14px;margin:8px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  #anuncios .anu .cuerpo{flex:1 1 240px;min-width:0}
+  #anuncios .anu .t{font-weight:700}
+  #anuncios .anu .m{font-size:12.5px;color:var(--suave)}
+  #anuncios .anu button{flex:0 0 auto;border:1px solid var(--negro);background:var(--negro);color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700}
+  .bloque-ofi{margin:14px 0 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--suave)}
   #chatEnv{display:flex;gap:18px;align-items:flex-start}
   #chats{flex:0 0 210px;display:flex;flex-direction:column;gap:4px;position:sticky;top:10px}
   #chats .ch{border:1px solid var(--linea);background:#fff;border-radius:10px;padding:9px 11px;font-size:13.5px;text-align:left;font-weight:600}
@@ -316,7 +324,7 @@
   <h1>Sala FARR</h1>
   <p>Escribe tu llave.</p>
   <input id="clave" type="password" autocomplete="current-password" placeholder="tu llave">
-  <button id="btnEntrar">Entrar</button>
+  <button id="btnEntrar">Ingresar</button>
   <p id="errorClave"></p>
 </div>
 
@@ -349,6 +357,8 @@
   <!-- ================= SALA ================= -->
   <section id="vista-sala">
     <button type="button" id="btnChats" class="oculto">Chats</button>
+    <button type="button" id="btnAnuncios">Anuncios</button>
+    <div id="anuncios" class="oculto"></div>
     <div id="chatEnv">
     <aside id="chats"></aside>
     <div id="chatLado">
@@ -589,7 +599,7 @@
 var SALA_URL  = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var SONDEO_MS = 4000;
 var VOTACION_HORAS = 12;   /* una votacion de mensaje mas vieja que esto ya no sale arriba en el mural */
-var VERSION = 'v55';
+var VERSION = 'v56';
 var NOMBRES = [
   { n: 'Freddy',   c: '#111111' },
   { n: 'Instinct', c: '#1d4ed8' },
@@ -654,6 +664,7 @@ var est = {
   oficina: (function () { try { return JSON.parse(localStorage.getItem('sala_oficina') || 'null'); } catch (e) { return null; } })(),
   plus: false,
   chat: null,
+  anuncios: false,
   pisosVista: localStorage.getItem('sala_pisos_vista') || 'cuadros',
   ofiVista: localStorage.getItem('sala_ofi_vista') || 'cuadros',
   ofiAbierta: '',
@@ -1186,6 +1197,7 @@ function pintar() {
   pintarMensajes();
   pintarContador();
   pintarChats();
+  pintarAnuncios();
   if (est.chat) {
     var todosM = est.mensajes;
     est.mensajes = todosM.filter(function (m) {
@@ -1412,6 +1424,58 @@ function pintarContador() {
   b.className = est.soloPendientes ? 'act' : '';
 }
 
+function pintarAnuncios() {
+  var cont = $('anuncios');
+  if (!cont) return;
+  if (!est.anuncios) { cont.classList.add('oculto'); return; }
+  cont.classList.remove('oculto');
+  cont.innerHTML = '';
+  var lista = (est.tareas || []).filter(function (t) {
+    if (t.estatus === 'hecha') return false;
+    var a = String(t.asignado || '').trim().toLowerCase();
+    return !a || a === 'nadie';
+  });
+  var tit = document.createElement('div');
+  tit.className = 'bloque-ofi';
+  tit.textContent = 'Pendientes sin due\u00f1o (' + lista.length + ')';
+  cont.appendChild(tit);
+  if (!lista.length) {
+    var v = document.createElement('div');
+    v.className = 't-meta';
+    v.textContent = 'No hay pendientes sin due\u00f1o.';
+    cont.appendChild(v);
+    return;
+  }
+  lista.slice(0, 60).forEach(function (t) {
+    var f = document.createElement('div');
+    f.className = 'anu';
+    var cu = document.createElement('div');
+    cu.className = 'cuerpo';
+    var tt = document.createElement('div');
+    tt.className = 't';
+    tt.textContent = String(t.titulo || '');
+    cu.appendChild(tt);
+    var mm = document.createElement('div');
+    mm.className = 'm';
+    mm.textContent = [t.proyecto, t.cuenta, t.estatus].filter(function (x) { return !!x; }).join(' \u00b7 ');
+    cu.appendChild(mm);
+    f.appendChild(cu);
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Sumarme';
+    b.onclick = function () {
+      if (!est.nombre) { aviso('Elige tu nombre arriba'); return; }
+      apiPost({ action: 'task_take', id: t.id, name: est.nombre })
+        .then(function () { return new Promise(function (r) { setTimeout(r, 600); }); })
+        .then(refrescar)
+        .then(function () { pintarAnuncios(); aviso('Quedaste en esa tarea'); })
+        .catch(function () { aviso('No se pudo'); });
+    };
+    f.appendChild(b);
+    cont.appendChild(f);
+  });
+}
+
 function chatsDisponibles() {
   var out = [{ piso: '', cuenta: '', nombre: 'Sala principal', sub: 'chat general' }];
   var vistos = {};
@@ -1453,6 +1517,8 @@ function pintarChats() {
     };
     cont.appendChild(b);
   });
+  var ba = $('btnAnuncios');
+  if (ba) ba.onclick = function () { est.anuncios = !est.anuncios; pintarAnuncios(); };
   var bc = $('btnChats');
   if (bc) bc.onclick = function () { cont.classList.toggle('abierta'); };
 }
@@ -1723,8 +1789,60 @@ function nuevosDeProyecto(nombre) {
   return n;
 }
 
+function pintarOficinaTareas(cont) {
+  cont.innerHTML = '';
+  var pend = [], hechas = [];
+  (est.tareas || []).forEach(function (t) {
+    if (t.estatus === 'hecha') hechas.push(t); else pend.push(t);
+  });
+  var orden = function (a, b) { return String(b.fecha || '').localeCompare(String(a.fecha || '')); };
+  [['Pendiente', pend.sort(orden)], ['Hecho', hechas.sort(orden)]].forEach(function (par) {
+    var h = document.createElement('div');
+    h.className = 'bloque-ofi';
+    h.textContent = par[0] + ' (' + par[1].length + ')';
+    cont.appendChild(h);
+    if (!par[1].length) {
+      var v = document.createElement('div');
+      v.className = 't-meta';
+      v.textContent = 'Nada por aqu\u00ed.';
+      cont.appendChild(v);
+      return;
+    }
+    par[1].forEach(function (t) {
+      var f = document.createElement('div');
+      f.className = 'anu';
+      var cu = document.createElement('div');
+      cu.className = 'cuerpo';
+      var tt = document.createElement('div');
+      tt.className = 't';
+      tt.textContent = String(t.titulo || '');
+      cu.appendChild(tt);
+      var mm = document.createElement('div');
+      mm.className = 'm';
+      mm.textContent = [t.asignado ? ('toma: ' + t.asignado) : 'sin due\u00f1o', t.fecha].filter(function (x) { return !!x; }).join(' \u00b7 ');
+      cu.appendChild(mm);
+      f.appendChild(cu);
+      if (par[0] === 'Pendiente' && !String(t.asignado || '').trim()) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = 'Tomar';
+        b.onclick = function () {
+          if (!est.nombre) { aviso('Elige tu nombre arriba'); return; }
+          apiPost({ action: 'task_take', id: t.id, name: est.nombre })
+            .then(function () { return new Promise(function (r) { setTimeout(r, 600); }); })
+            .then(refrescar)
+            .catch(function () { aviso('No se pudo'); });
+        };
+        f.appendChild(b);
+      }
+      cont.appendChild(f);
+    });
+  });
+}
+
 function pintarTareas() {
   var cont = $('listaTareas');
+  if (cont && est.oficina) { pintarOficinaTareas(cont); return; }
   cont.innerHTML = '';
   $('tareasVacio').classList.toggle('oculto', est.tareas.length > 0);
 
@@ -5168,6 +5286,57 @@ function pintarAccesosOficina(cont) {
     sw.appendChild(cb);
     sw.appendChild(tx);
     cuerpo.appendChild(sw);
+    var ver = document.createElement('button');
+    ver.type = 'button';
+    ver.style.marginTop = '10px';
+    ver.textContent = 'Prompt del agente';
+    cuerpo.appendChild(ver);
+    var cajaP = document.createElement('div');
+    cajaP.className = 'oculto';
+    cuerpo.appendChild(cajaP);
+    ver.onclick = function () {
+      cajaP.classList.toggle('oculto');
+      if (!cajaP.childElementCount) {
+        var rol = document.createElement('input');
+        rol.type = 'text';
+        rol.className = 'acc-rol';
+        rol.placeholder = 'Rol del agente';
+        rol.value = String(p.rol || 'Agente de la sala');
+        cajaP.appendChild(rol);
+        var ta = document.createElement('textarea');
+        ta.className = 'acc-prompt';
+        ta.value = String(p.prompt || '');
+        cajaP.appendChild(ta);
+        var fr = document.createElement('div');
+        fr.className = 'acc-fila-rev';
+        var lr = document.createElement('span');
+        lr.textContent = 'Revisa cada';
+        var nr = document.createElement('input');
+        nr.type = 'number';
+        nr.min = '5';
+        nr.max = '1440';
+        nr.step = '5';
+        nr.value = String(Number(p.revisar) || 30);
+        var lm = document.createElement('span');
+        lm.textContent = 'minutos';
+        fr.appendChild(lr);
+        fr.appendChild(nr);
+        fr.appendChild(lm);
+        cajaP.appendChild(fr);
+        var fb = document.createElement('div');
+        fb.className = 'acc-botones';
+        var bg = document.createElement('button');
+        bg.className = 'tomar';
+        bg.textContent = 'Guardar prompt';
+        bg.onclick = function () { guardarPrompt(nom, rol.value, ta.value, nr.value); };
+        var bauto = document.createElement('button');
+        bauto.textContent = 'Volver al texto base';
+        bauto.onclick = function () { regenerarPrompt(nom); };
+        fb.appendChild(bg);
+        fb.appendChild(bauto);
+        cajaP.appendChild(fb);
+      }
+    };
     fila.appendChild(cuerpo);
     cont.appendChild(fila);
   });
