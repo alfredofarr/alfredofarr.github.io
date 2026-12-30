@@ -323,7 +323,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v64';
+var VERSION = 'v65';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -1413,6 +1413,15 @@ function verAgente(nombre) {
     abrir.type = 'button'; abrir.className = 'tv-b'; abrir.textContent = 'Abrir el link';
     abrir.onclick = function () { window.open(link, '_blank'); };
     caja.appendChild(abrir);
+    var rev = document.createElement('button');
+    rev.type = 'button'; rev.className = 'tv-b'; rev.textContent = 'Revocar el link';
+    rev.onclick = function () {
+      apiGetParams({ action: 'pase_nuevo', nombre: nombre }).then(function (r) {
+        if (r && r.ok) { aviso('Link revocado. Aqui esta el nuevo'); verAgente(nombre); }
+        else { aviso('No se pudo revocar'); }
+      }).catch(function () { aviso('No se pudo revocar'); });
+    };
+    caja.appendChild(rev);
     var x = document.createElement('button');
     x.type = 'button'; x.className = 'tv-x'; x.textContent = 'Cerrar'; x.onclick = cerrarHoja;
     caja.appendChild(x);
