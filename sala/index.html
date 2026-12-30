@@ -328,14 +328,14 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v74';
+var VERSION = 'v76';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
 var est = {
   clave: '', nombre: '', maestro: false,
   mensajes: [], tareas: [], proyectos: [], notas: [], presencia: {}, personas: [], accesos: [], empleados: [], bitacora: [],
-  usuario: '', admin: false, soloLectura: false, secciones: [],
+  usuario: '', admin: false, soloLectura: false, secciones: [], items: [],
   oficina: null, vista: 'sala', copia: false
 };
 
@@ -513,6 +513,7 @@ function entrar(clave, usuario) {
     est.proyectos = d.proyectos || [];
     est.notas = d.notas || [];
     est.secciones = d.secciones || [];
+    est.items = d.items || [];
     est.personas = d.personas || [];
     est.accesos = d.accesos || [];
     est.presencia = d.presencia || {};
@@ -646,6 +647,11 @@ function pintarOficina() {
       if (sc0) sc0.notas = (sc0.notas || []).concat([nt]);
     }
   });
+  (est.items || []).forEach(function (itm) {
+    if (!mismo(itm.proyecto, p.nombre)) return;
+    var sc1 = agregarSeccion(itm.caja);
+    if (sc1) sc1.items2 = (sc1.items2 || []).concat([itm]);
+  });
   (est.secciones || []).forEach(function (sc) {
     if (mismo(sc.proyecto, p.nombre) && sc.nombre) agregarSeccion(sc.nombre);
   });
@@ -700,7 +706,7 @@ function pintarOficina() {
       if (ev.target.classList.contains('puntos')) { menuSeccion(p, s); return; }
       cuerpo.classList.toggle('oculto');
     };
-    if (!s.items.length && !(s.notas || []).length) {
+    if (!s.items.length && !(s.notas || []).length && !(s.items2 || []).length) {
       cuerpo.innerHTML = '<div class="vacio">Sin nada aqui todavia.</div>';
     } else {
       s.items.forEach(function (t) { cuerpo.appendChild(filaItem(t)); });
@@ -709,6 +715,15 @@ function pintarOficina() {
         itN.className = 'item';
         itN.innerHTML = '<div class="txt"><div class="tit" style="font-size:14px;white-space:pre-wrap">' + esc(nt.texto || '') + '</div></div>';
         cuerpo.appendChild(itN);
+      });
+      (s.items2 || []).forEach(function (itm) {
+        var itI = document.createElement('div');
+        itI.className = 'item';
+        var eti = itm.tipo === 'archivo' ? 'archivo' : 'enlace';
+        itI.innerHTML = '<div class="txt"><div class="tit" style="font-size:14px;text-decoration:underline;word-break:break-all">' + esc(itm.nombre || itm.url || '') + '</div>' +
+          '<div class="meta">' + esc(eti) + '</div></div>';
+        itI.querySelector('.tit').onclick = function () { window.open(itm.url, '_blank'); };
+        cuerpo.appendChild(itI);
       });
     }
     caja.appendChild(cab);
@@ -745,7 +760,7 @@ function pintarOficina() {
     var cabS = document.createElement('button');
     cabS.type = 'button';
     cabS.className = 'sec-cab';
-    cabS.innerHTML = '<span class="nom">General</span><span class="cuenta">' + sueltas.length + '</span><span class="puntos">⋯</span>';
+    cabS.innerHTML = '<span class="nom">Descripcion</span><span class="cuenta">' + sueltas.length + '</span><span class="puntos">⋯</span>';
     var cuerpoS = document.createElement('div');
     cuerpoS.className = 'sec-cuerpo';
     cabS.onclick = function (ev) {
@@ -1369,6 +1384,13 @@ function verTarea(t) {
   h += '<div class="tv-meta">' + esc(metaTarea(t)) + '</div>';
   if (t.objetivo) h += '<div class="tv-det">' + esc(t.objetivo) + '</div>';
   if (t.enlace) h += '<a class="tv-link" href="' + esc(t.enlace) + '" target="_blank" rel="noopener">' + esc(t.enlace) + '</a>';
+  var deCaja = (est.items || []).filter(function (itm) { return mismo(itm.proyecto, t.proyecto) && mismo(itm.caja, t.cuenta); });
+  if (deCaja.length) {
+    h += '<div class="tv-sub">De la caja ' + esc(t.cuenta || '') + '</div>';
+    deCaja.forEach(function (itm) {
+      h += '<a class="tv-link" href="' + esc(itm.url) + '" target="_blank" rel="noopener">' + esc(itm.nombre || itm.url) + '</a>';
+    });
+  }
   h += '<div class="tv-sub">La tarea</div>';
   var d = t.discusion || [];
   if (!d.length) h += '<div class="tv-vacio">Todavia nadie ha escrito aqui.</div>';
@@ -1681,25 +1703,57 @@ function votacionDe(titulo) {
 
 /* ---------------- acciones: secciones ---------------- */
 function menuSeccion(p, s) {
-  hoja('Seccion: ' + s.nombre, [
+  hoja('Caja: ' + s.nombre, [
     { t: 'Agregar tarea aqui', f: function () { nuevaTarea(p, s.nombre); } },
-    { t: 'Cambiar nombre de la seccion', f: function () { renombrarSeccion(p, s); } },
-    { t: 'Insertar imagen o enlace', f: function () { insertarImagenSeccion(p, s); } },
+    { t: 'Agregar enlace', f: function () { agregarEnlace(p, s); } },
+    { t: 'Agregar archivo', f: function () { agregarArchivo(p, s); } },
     { t: 'Agregar votacion', f: function () { votacionDe(p.nombre + ' · ' + s.nombre); } },
+    { t: 'Cambiar nombre de la caja', f: function () { renombrarSeccion(p, s); } },
     { t: 'Borrar caja', rojo: true, f: function () { borrarSeccion(p, s); } }
   ]);
+}
+
+function agregarEnlace(p, s) {
+  form([
+    { n: 'nombre', l: 'Como se llama', ph: 'Capitulo 1, documento, lo que sea' },
+    { n: 'url', l: 'El enlace', ph: 'https://...' }
+  ], function (v) {
+    if (!v.url) { aviso('Falta el enlace'); return; }
+    apiPost({ action: 'item_add', proyecto: p.nombre, caja: s.nombre, tipo: 'enlace', nombre: v.nombre, url: v.url }).then(function () {
+      return refrescar();
+    }).then(function () { aviso('Enlace agregado a la caja'); pintarOficina(); })
+      .catch(function () { aviso('No se pudo agregar el enlace'); });
+  });
+}
+
+function agregarArchivo(p, s) {
+  var inp = document.createElement('input');
+  inp.type = 'file';
+  inp.onchange = function () {
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    if (f.size > 700000) { aviso('El archivo es muy grande (maximo 700 KB)'); return; }
+    var lector = new FileReader();
+    lector.onload = function () {
+      apiPost({ action: 'item_add', proyecto: p.nombre, caja: s.nombre, tipo: 'archivo', nombre: f.name, url: String(lector.result || '') }).then(function () {
+        return refrescar();
+      }).then(function () { aviso('Archivo guardado en la caja'); pintarOficina(); })
+        .catch(function () { aviso('No se pudo guardar el archivo'); });
+    };
+    lector.readAsDataURL(f);
+  };
+  inp.click();
 }
 function nuevaTarea(p, seccion) {
   form([
     { n: 'titulo', l: 'Que hay que hacer', ph: 'novela de Myranda, capitulo 9. Revisar secuencia, ortografia y erratas' },
     { n: 'objetivo', l: 'Detalle', tipo: 'area' },
-    { n: 'enlace', l: 'Enlace del capitulo o del archivo (si lo hay)', ph: 'https://...' },
     { n: 'cuenta', l: 'Seccion (dejala vacia para que quede suelta)', v: seccion || '', ph: 'Origen, Acto 1, Capitulos...' },
     { n: 'pide', l: 'La pide', v: est.nombre || YO }
   ], function (v) {
     if (!v.titulo) return;
     apiPost({
-      action: 'task_new', titulo: v.titulo, objetivo: v.objetivo, enlace: v.enlace, pide: v.pide,
+      action: 'task_new', titulo: v.titulo, objetivo: v.objetivo, pide: v.pide,
       proyecto: p.nombre, cuenta: v.cuenta, estatus: 'pendiente'
     }).then(function () { refrescar(); aviso('Tarea agregada'); });
   });
@@ -1802,6 +1856,7 @@ function refrescar() {
     est.proyectos = d.proyectos || [];
     est.notas = d.notas || [];
     est.secciones = d.secciones || [];
+    est.items = d.items || [];
     est.personas = d.personas || [];
     est.accesos = d.accesos || [];
     est.presencia = d.presencia || {};
