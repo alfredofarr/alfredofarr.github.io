@@ -325,7 +325,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v67';
+var VERSION = 'v68';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -571,13 +571,15 @@ function pintarOficinas() {
     b.onclick = function () { abrirOficina(p); };
     cont.appendChild(b);
   });
-  var mas = document.createElement('button');
-  mas.type = 'button';
-  mas.className = 'sala-op';
-  mas.style.color = '#6b6b6b';
-  mas.innerHTML = '<span>+ Nueva oficina</span><small></small>';
-  mas.onclick = nuevaOficina;
-  cont.appendChild(mas);
+  if (puedeEditar()) {
+    var mas = document.createElement('button');
+    mas.type = 'button';
+    mas.className = 'sala-op';
+    mas.style.color = '#6b6b6b';
+    mas.innerHTML = '<span>+ Nueva oficina</span><small></small>';
+    mas.onclick = nuevaOficina;
+    cont.appendChild(mas);
+  }
 }
 
 function abrirOficina(p) {
