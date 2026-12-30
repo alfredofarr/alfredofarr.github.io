@@ -285,7 +285,9 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
 
       <section id="vista-oficina" class="vista oculto">
         <div class="ofi-cab">
+          <button class="puntos" id="ofiAtras" aria-label="Volver">‹</button>
           <h2 id="ofiTitulo">Oficina</h2>
+          <button class="puntos" id="ofiAgregar" aria-label="Agregar">+</button>
           <button class="puntos" id="ofiPuntos" aria-label="Opciones">⋯</button>
         </div>
         <div id="ofiCuerpo"></div>
@@ -323,14 +325,14 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v66';
+var VERSION = 'v67';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
 var est = {
   clave: '', nombre: '', maestro: false,
   mensajes: [], tareas: [], proyectos: [], notas: [], presencia: {}, personas: [], accesos: [], empleados: [], bitacora: [],
-  usuario: '',
+  usuario: '', admin: false,
   oficina: null, vista: 'sala', copia: false
 };
 
@@ -495,8 +497,8 @@ function entrar(clave, usuario) {
     est.empleados = d.empleados || [];
     est.bitacora = d.bitacora || [];
     est.copia = !!d.de_copia;
-    if (d.yo && d.yo.nombre) { est.nombre = d.yo.nombre; est.maestro = false; }
-    else { est.nombre = YO; est.maestro = true; }
+    if (d.yo && d.yo.nombre) { est.nombre = d.yo.nombre; est.maestro = false; est.admin = !!d.yo.estructura; }
+    else { est.nombre = YO; est.maestro = true; est.admin = true; }
     if (!salasGuardadas().some(function (s) { return String(s.clave) === String(clave); })) {
       guardarSalaEnLista(salasGuardadas().length ? 'Sala' : 'Sala FARR', clave, '');
     }
@@ -526,7 +528,11 @@ function pintarComp() {
   comp.classList.toggle('oculto', est.vista !== 'sala');
 }
 
+var vistaPrevia = 'sala';
+function puedeEditar() { return !!(est.maestro || est.admin); }
+
 function irA(vista, oficina) {
+  if (vista !== est.vista) vistaPrevia = est.vista || 'sala';
   est.vista = vista;
   if (vista === 'oficina') est.oficina = oficina || est.oficina;
   $('vista-sala').classList.toggle('oculto', vista !== 'sala');
@@ -614,6 +620,14 @@ function pintarOficina() {
     if (mismo(nt.proyecto, p.nombre) && nt.cuenta) agregarSeccion(nt.cuenta);
   });
 
+  var atras = $('ofiAtras'), mas = $('ofiAgregar'), pts = $('ofiPuntos');
+  if (atras) atras.onclick = function () { irA(vistaPrevia || 'oficinas'); };
+  if (mas) {
+    mas.classList.toggle('oculto', !puedeEditar());
+    mas.onclick = function () { agregarAOficina(p); };
+  }
+  if (pts) pts.classList.toggle('oculto', !puedeEditar());
+
   cont.innerHTML = '';
   if (p.objetivo) {
     var obj = document.createElement('p');
@@ -637,7 +651,9 @@ function pintarOficina() {
     it.querySelector('.txt').onclick = function () { verTarea(t); };
     var bt = it.querySelector('.tomar');
     if (bt) bt.onclick = function (ev) { ev.stopPropagation(); tomarTarea(t); };
-    it.querySelector('.puntos').onclick = function (ev) { ev.stopPropagation(); menuTarea(p, t); };
+    var ptsT = it.querySelector('.puntos');
+    if (!puedeEditar()) ptsT.classList.add('oculto');
+    ptsT.onclick = function (ev) { ev.stopPropagation(); menuTarea(p, t); };
     return it;
   }
 
@@ -663,6 +679,29 @@ function pintarOficina() {
     caja.appendChild(cuerpo);
     cont.appendChild(caja);
   });
+
+  var notasOfi = (est.notas || []).filter(function (nt) { return mismo(nt.proyecto, p.nombre) && !nt.cuenta; });
+  if (notasOfi.length) {
+    var cajaN = document.createElement('div');
+    cajaN.className = 'sec';
+    var cabN = document.createElement('div');
+    cabN.className = 'sec-cab';
+    cabN.innerHTML = '<span class="nom">Notas</span><span class="cuenta">' + notasOfi.length + '</span>';
+    var cuerpoN = document.createElement('div');
+    cuerpoN.className = 'sec-cuerpo';
+    notasOfi.forEach(function (nt) {
+      var it = document.createElement('div');
+      it.className = 'item';
+      it.innerHTML = '<div class="txt"><div class="tit" style="font-size:14px;white-space:pre-wrap">' + esc(nt.texto || '') + '</div></div>';
+      if (puedeEditar()) {
+        it.querySelector('.txt').onclick = function () { editarNota(p, nt); };
+      }
+      cuerpoN.appendChild(it);
+    });
+    cajaN.appendChild(cabN);
+    cajaN.appendChild(cuerpoN);
+    cont.appendChild(cajaN);
+  }
 
   if (sueltas.length) {
     var cajaS = document.createElement('div');
@@ -1344,7 +1383,7 @@ function verTarea(t) {
   var x = document.createElement('button');
   x.type = 'button';
   x.className = 'tv-x';
-  x.textContent = 'Cerrar';
+  x.textContent = '‹ Volver';
   x.onclick = cerrarHoja;
   caja.appendChild(x);
 }
@@ -1391,7 +1430,7 @@ function verBitacora(b) {
   var x = document.createElement('button');
   x.type = 'button';
   x.className = 'tv-x';
-  x.textContent = 'Cerrar';
+  x.textContent = '‹ Volver';
   x.onclick = cerrarHoja;
   caja.appendChild(x);
 }
@@ -1405,7 +1444,7 @@ function verAgente(nombre) {
     if (!d || !d.ok || !d.pase) {
       caja.innerHTML = '<div class="tv-vacio">No se pudo leer el link de ' + esc(nombre) + '.</div>';
       var x0 = document.createElement('button');
-      x0.type = 'button'; x0.className = 'tv-x'; x0.textContent = 'Cerrar'; x0.onclick = cerrarHoja;
+      x0.type = 'button'; x0.className = 'tv-x'; x0.textContent = '‹ Volver'; x0.onclick = cerrarHoja;
       caja.appendChild(x0);
       return;
     }
@@ -1436,7 +1475,7 @@ function verAgente(nombre) {
     };
     caja.appendChild(rev);
     var x = document.createElement('button');
-    x.type = 'button'; x.className = 'tv-x'; x.textContent = 'Cerrar'; x.onclick = cerrarHoja;
+    x.type = 'button'; x.className = 'tv-x'; x.textContent = '‹ Volver'; x.onclick = cerrarHoja;
     caja.appendChild(x);
   }).catch(function () { aviso('No se pudo leer el link'); });
 }
@@ -1501,6 +1540,27 @@ function pintarBitacora() {
       '<div class="f">' + esc((b.toma ? b.toma + ' · ' : '') + (b.fecha ? fechaCorta(b.fecha) : '')) + '</div>';
     d.onclick = function () { verBitacora(b); };
     cont.appendChild(d);
+  });
+}
+
+function agregarAOficina(p) {
+  hoja('Agregar a ' + (p.nombre || 'la oficina'), [
+    { t: 'Tarea', f: function () { nuevaTarea(p, ''); } },
+    { t: 'Nota', f: function () { nuevaNota(p); } },
+    { t: 'Subcategoria', f: function () { agregarSeccion(p); } }
+  ]);
+}
+
+function nuevaNota(p) {
+  form([{ n: 'texto', l: 'La nota', tipo: 'area' }], function (v) {
+    if (!v.texto) return;
+    apiPost({ action: 'nota_set', proyecto: p.nombre, cuenta: '', texto: v.texto }).then(function () { refrescar(); aviso('Nota agregada'); });
+  });
+}
+
+function editarNota(p, nt) {
+  form([{ n: 'texto', l: 'La nota', v: nt.texto || '', tipo: 'area' }], function (v) {
+    apiPost({ action: 'nota_set', proyecto: p.nombre, cuenta: '', texto: v.texto }).then(function () { refrescar(); aviso('Nota guardada'); });
   });
 }
 
