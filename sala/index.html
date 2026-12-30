@@ -146,6 +146,13 @@ html[data-modo="oscuro"] #tareaCaja .tv-b.principal{background:#f2f2f2;color:#11
 .m-bit .t{font-size:14px;line-height:1.4}
 .m-bit .f{font-size:12px;color:var(--gris);margin-top:4px}
 
+/* mural: entradas */
+.entradas{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:18px}
+.entrada{display:flex;align-items:center;justify-content:space-between;padding:16px;border:1px solid var(--linea);border-radius:14px;background:#fff;font-size:16px}
+.entrada .ec{font-weight:600}
+.entrada:active{background:var(--suave)}
+html[data-modo="oscuro"] .entrada{background:#151515}
+
 /* mural: cuadros por oficina */
 .cuadros{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
 @media (min-width:700px){.cuadros{grid-template-columns:repeat(4,1fr)}}
@@ -303,6 +310,14 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
         <div id="configCuerpo"></div>
       </section>
 
+      <section id="vista-murallista" class="vista oculto">
+        <div class="ofi-cab">
+          <button class="puntos" id="mlAtras" aria-label="Volver">‹</button>
+          <h2 id="mlTitulo">Lista</h2>
+        </div>
+        <div id="mlCuerpo"></div>
+      </section>
+
       <section id="vista-mural" class="vista oculto">
         <h2 style="font-size:26px;margin-bottom:16px">Mural</h2>
         <div id="muralCentro"></div>
@@ -363,7 +378,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v82';
+var VERSION = 'v83';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -619,6 +634,8 @@ function irA(vista, oficina) {
   $('vista-sala').classList.toggle('oculto', vista !== 'sala');
   $('vista-config').classList.toggle('oculto', vista !== 'config');
   $('vista-mural').classList.toggle('oculto', vista !== 'mural');
+  var ml = $('vista-murallista');
+  if (ml) ml.classList.toggle('oculto', vista !== 'murallista');
   $('vista-oficinas').classList.toggle('oculto', vista !== 'oficinas');
   $('vista-oficina').classList.toggle('oculto', vista !== 'oficina');
   ['tabSala', 'tabOficinas', 'tabMural', 'tabConfig'].forEach(function (id) {
@@ -968,10 +985,28 @@ function pintarMural() {
   cont.appendChild(hc);
   cont.appendChild(cuadros);
 
-  grupo('Pendientes', pend.slice(0, 20), true);
-  grupo('Sin dueno', sinDueno.slice(0, 20), true);
-  grupo('Avisos', avisos.slice(-10), false);
-  pintarBitacora();
+  var entradas = [
+    { k: 'pendientes', t: 'Pendientes', n: pend.length },
+    { k: 'sinasignar', t: 'Tareas sin asignar', n: sinDueno.length },
+    { k: 'avisos', t: 'Avisos', n: avisos.length },
+    { k: 'bitacora', t: 'Bitacora', n: (est.bitacora || []).length }
+  ];
+  var ce = document.createElement('div');
+  ce.className = 'entradas';
+  entradas.forEach(function (e) {
+    var b2 = document.createElement('button');
+    b2.type = 'button';
+    b2.className = 'entrada';
+    b2.innerHTML = '<span class="en">' + esc(e.t) + '</span><span class="ec">(' + e.n + ')</span>';
+    b2.onclick = function () { abrirListaMural(e.k); };
+    ce.appendChild(b2);
+  });
+  var he = document.createElement('div');
+  he.className = 'm-tit';
+  he.style.fontSize = '12px';
+  he.textContent = 'Entrar a';
+  cont.appendChild(he);
+  cont.appendChild(ce);
 }
 
 function apiGetParams(params) {
@@ -1723,6 +1758,56 @@ function pintarListaPanel(cont, lista, conTomar) {
     d.onclick = function () { verTarea(t); };
     cont.appendChild(d);
   });
+}
+
+function abrirListaMural(k) {
+  var titulo = k === 'pendientes' ? 'Pendientes' : k === 'sinasignar' ? 'Tareas sin asignar' : k === 'avisos' ? 'Avisos' : 'Bitacora';
+  $('mlTitulo').textContent = titulo;
+  var cont = $('mlCuerpo');
+  cont.innerHTML = '';
+  $('mlAtras').onclick = function () { irA('mural'); pintarMural(); };
+  var pend = (est.tareas || []).filter(function (t) { return t.estatus !== 'hecha'; });
+  function filaTarea(t) {
+    var it = document.createElement('div');
+    it.className = 'item';
+    it.innerHTML = '<div class="txt"><div class="tit">' + esc(t.titulo) + '</div><div class="meta">' + esc(metaTarea(t)) + '</div></div>';
+    it.querySelector('.txt').onclick = function () { verTarea(t); };
+    return it;
+  }
+  var caja = document.createElement('div');
+  caja.className = 'sec';
+  if (k === 'pendientes') {
+    if (!pend.length) caja.innerHTML = '<div class="vacio">Nada pendiente.</div>';
+    pend.forEach(function (t) { caja.appendChild(filaTarea(t)); });
+  } else if (k === 'sinasignar') {
+    var libres = pend.filter(function (t) { return !t.toma && !t.asignado; });
+    if (!libres.length) caja.innerHTML = '<div class="vacio">Todas las tareas tienen dueno.</div>';
+    libres.forEach(function (t) { caja.appendChild(filaTarea(t)); });
+  } else if (k === 'avisos') {
+    var av = (est.mensajes || []).filter(function (m) { return m.pending; });
+    if (!av.length) caja.innerHTML = '<div class="vacio">Sin avisos.</div>';
+    av.forEach(function (m) {
+      var it = document.createElement('div');
+      it.className = 'item';
+      it.innerHTML = '<div class="txt"><div class="tit" style="font-size:14px;white-space:pre-wrap">' + esc(m.text) + '</div></div>';
+      it.querySelector('.txt').onclick = function () { menuAviso(m); };
+      caja.appendChild(it);
+    });
+  } else {
+    var bits = (est.bitacora || []);
+    if (!bits.length) caja.innerHTML = '<div class="vacio">La bitacora esta vacia.</div>';
+    bits.forEach(function (b) {
+      var d = document.createElement('div');
+      d.className = 'm-bit';
+      var txt = String(b.decision || '');
+      if (txt.length > 180) txt = txt.slice(0, 180) + '...';
+      d.innerHTML = '<div class="t">' + esc(txt) + '</div><div class="f">' + esc((b.toma ? b.toma + ' · ' : '') + (b.fecha ? fechaCorta(b.fecha) : '')) + '</div>';
+      d.onclick = function () { verBitacora(b); };
+      caja.appendChild(d);
+    });
+  }
+  cont.appendChild(caja);
+  irA('murallista');
 }
 
 function pintarBitacora() {
