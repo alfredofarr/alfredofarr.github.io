@@ -379,7 +379,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v87';
+var VERSION = 'v88';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -801,13 +801,7 @@ function pintarOficina() {
   if (pts) pts.classList.toggle('oculto', !puedeEditar());
 
   cont.innerHTML = '';
-  if (p.objetivo) {
-    var obj = document.createElement('p');
-    obj.className = 'vacio';
-    obj.textContent = p.objetivo;
-    cont.appendChild(obj);
-  }
-  if (!secciones.length && !sueltas.length) {
+  if (!secciones.length && !sueltas.length && !p.objetivo) {
     cont.innerHTML += '<div class="vacio">Esta oficina esta vacia. Abre los tres puntos para agregar lo primero.</div>';
     return;
   }
@@ -1997,7 +1991,7 @@ function votacionDe(titulo) {
 function menuSeccion(p, s) {
   var lista = [];
   if (s.descripcion) lista.push({ t: 'Cambiar la descripcion', f: function () { editarOficina(p); } });
-  hoja('Caja: ' + s.nombre, lista.concat([
+  hoja('Caja: ' + (s.descripcion ? 'Descripcion' : s.nombre), lista.concat([
     { t: 'Agregar tarea aqui', f: function () { nuevaTarea(p, s.nombre); } },
     { t: 'Agregar enlace', f: function () { agregarEnlace(p, s); } },
     { t: 'Agregar archivo', f: function () { agregarArchivo(p, s); } },
