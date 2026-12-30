@@ -145,6 +145,15 @@ html[data-modo="oscuro"] #tareaCaja .tv-b.principal{background:#f2f2f2;color:#11
 .m-bit .t{font-size:14px;line-height:1.4}
 .m-bit .f{font-size:12px;color:var(--gris);margin-top:4px}
 
+/* mural: cuadros por oficina */
+.cuadros{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
+@media (min-width:700px){.cuadros{grid-template-columns:repeat(4,1fr)}}
+.cuadro{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:14px;border:1px solid var(--linea);border-radius:14px;background:#fff;text-align:left;min-height:86px}
+.cuadro .cn{font-size:14px;font-weight:600;line-height:1.25}
+.cuadro .cc{font-size:20px;font-weight:600}
+.cuadro:active{background:var(--suave)}
+html[data-modo="oscuro"] .cuadro{background:#151515}
+
 /* mural */
 .mural h2{font-size:24px;margin-bottom:14px}
 .grupo{margin-bottom:22px}
@@ -152,6 +161,7 @@ html[data-modo="oscuro"] #tareaCaja .tv-b.principal{background:#f2f2f2;color:#11
 .aviso{padding:12px 14px;border:1px solid var(--linea);border-radius:12px;margin-bottom:8px}
 
 /* barra de abajo */
+.ofi-fila{display:flex;align-items:center;gap:6px;margin-top:8px}
 #abajo{display:flex;border-top:1px solid var(--linea);background:#fff}
 #abajo button{flex:1;padding:10px 4px 14px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--gris)}
 #abajo button.act{color:var(--negro);font-weight:600}
@@ -352,7 +362,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v79';
+var VERSION = 'v80';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -472,6 +482,29 @@ function guardarSalaEnLista(nombre, clave, id) {
   l.push({ id: id || '', nombre: nombre, clave: clave });
   guardarSalasLista(l);
 }
+function vistoDe() {
+  try { return JSON.parse(localStorage.getItem('sala_visto_' + (est.usuario || 'dueno')) || '{}') || {}; } catch (e) { return {}; }
+}
+function marcarVisto(oficina) {
+  var v = vistoDe();
+  v[String(oficina || '')] = new Date().toISOString();
+  try { localStorage.setItem('sala_visto_' + (est.usuario || 'dueno'), JSON.stringify(v)); } catch (e) {}
+}
+function noLeidos(oficina) {
+  var v = vistoDe();
+  var desde = v[String(oficina || '')] || '';
+  var n = 0;
+  (est.mensajes || []).forEach(function (m) {
+    if (!mismo(m.proyecto, oficina)) return;
+    if (!desde || String(m.ts || '') > desde) n++;
+  });
+  (est.bitacora || []).forEach(function (b) {
+    if (!mismo(b.proyecto, oficina)) return;
+    if (!desde || String(b.fecha || b.creada || '') > desde) n++;
+  });
+  return n;
+}
+
 function pintarSalas() {
   var cont = $('listaSalas');
   if (!cont) return;
@@ -610,13 +643,25 @@ function pintarOficinas() {
   if (!cont) return;
   cont.innerHTML = '';
   est.proyectos.forEach(function (p) {
+    var fila = document.createElement('div');
+    fila.className = 'ofi-fila';
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'sala-op';
+    b.style.flex = '1';
     var abiertas = (p.abiertas || 0);
     b.innerHTML = '<span>' + esc(p.nombre) + '</span><small>' + (abiertas ? abiertas + ' pendientes' : '') + '</small>';
     b.onclick = function () { abrirOficina(p); };
-    cont.appendChild(b);
+    fila.appendChild(b);
+    if (puedeEditar()) {
+      var pts = document.createElement('button');
+      pts.type = 'button';
+      pts.className = 'puntos';
+      pts.textContent = '⋯';
+      pts.onclick = function (ev) { ev.stopPropagation(); menuOficinaLista(p); };
+      fila.appendChild(pts);
+    }
+    cont.appendChild(fila);
   });
   if (puedeEditar()) {
     var mas = document.createElement('button');
@@ -630,6 +675,7 @@ function pintarOficinas() {
 }
 
 function abrirOficina(p) {
+  marcarVisto(p.nombre);
   est.oficina = p;
   $('ofiTitulo').textContent = p.nombre || 'Oficina';
   irA('oficina');
@@ -903,6 +949,24 @@ function pintarMural() {
     });
     cont.appendChild(caja);
   }
+  var cuadros = document.createElement('div');
+  cuadros.className = 'cuadros';
+  (est.proyectos || []).forEach(function (pr) {
+    var n = noLeidos(pr.nombre);
+    var c = document.createElement('button');
+    c.type = 'button';
+    c.className = 'cuadro';
+    c.innerHTML = '<span class="cn">' + esc(pr.nombre) + '</span><span class="cc">(' + n + ')</span>';
+    c.onclick = function () { abrirOficina(pr); };
+    cuadros.appendChild(c);
+  });
+  var hc = document.createElement('div');
+  hc.className = 'm-tit';
+  hc.style.fontSize = '12px';
+  hc.textContent = 'Oficinas';
+  cont.appendChild(hc);
+  cont.appendChild(cuadros);
+
   grupo('Pendientes', pend.slice(0, 20), true);
   grupo('Sin dueno', sinDueno.slice(0, 20), true);
   grupo('Avisos', avisos.slice(-10), false);
@@ -1882,6 +1946,78 @@ function borrarSeccion(p, s) {
 }
 
 /* ---------------- acciones: oficina ---------------- */
+function menuOficinaLista(p) {
+  hoja(p.nombre, [
+    { t: 'Abrir', f: function () { abrirOficina(p); } },
+    { t: 'Cambiar nombre', f: function () { renombrarOficina(p); } },
+    { t: 'Cambiar descripcion', f: function () { editarOficina(p); } },
+    { t: 'Mover arriba', f: function () { moverOficina(p, 'arriba'); } },
+    { t: 'Mover abajo', f: function () { moverOficina(p, 'abajo'); } },
+    { t: 'Quien entra', f: function () { quienEntra(p); } },
+    { t: 'Quitar la oficina', rojo: true, f: function () { quitarOficina(p); } }
+  ]);
+}
+
+function moverOficina(p, dir) {
+  apiPost({ action: 'project_mover', id: p.id, dir: dir }).then(function () { return refrescar(); })
+    .then(function () { pintarOficinas(); }).catch(function () { aviso('No se pudo mover'); });
+}
+
+function quitarOficina(p) {
+  confirmarBorrado('la oficina "' + p.nombre + '"', function () {
+    apiPost({ action: 'project_del', id: p.id }).then(function () { return refrescar(); })
+      .then(function () { aviso('Oficina quitada'); }).catch(function () { aviso('No se pudo quitar'); });
+  });
+}
+
+function quienEntra(p) {
+  cerrarHoja();
+  var caja = $('formCaja');
+  $('hojaAcciones').classList.add('oculto');
+  caja.classList.remove('oculto');
+  caja.innerHTML = '';
+  $('hoja').classList.add('on');
+  $('hojaTitulo').textContent = 'Quien entra a ' + p.nombre;
+  var gente = (est.personas || []).map(function (x) { return String(x && x.nombre || ''); }).filter(Boolean);
+  var cajaL = document.createElement('div');
+  cajaL.id = 'qeCaja';
+  caja.appendChild(cajaL);
+  gente.forEach(function (nom) {
+    var lab = document.createElement('label');
+    lab.style.display = 'flex';
+    lab.style.alignItems = 'center';
+    lab.style.gap = '10px';
+    lab.style.padding = '10px 0';
+    var chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.style.width = '20px';
+    chk.style.height = '20px';
+    chk.checked = (est.accesos || []).filter(function (a) { return mismo(a.nombre, nom) && mismo(a.oficina, p.nombre) && a.puede; }).length > 0;
+    chk.setAttribute('data-nombre', nom);
+    lab.appendChild(chk);
+    lab.appendChild(document.createTextNode(nom));
+    cajaL.appendChild(lab);
+  });
+  var ok = document.createElement('button');
+  ok.type = 'button'; ok.className = 'ok'; ok.textContent = 'Guardar';
+  ok.onclick = function () {
+    var chks = [].slice.call(cajaL.querySelectorAll('input[type=checkbox]'));
+    var hechos = 0;
+    chks.forEach(function (c) {
+      apiPost({ action: 'acceso_set', nombre: c.getAttribute('data-nombre'), oficina: p.nombre, puede: c.checked }).then(function () {
+        hechos++;
+        if (hechos === chks.length) { cerrarHoja(); refrescar(); aviso('Guardado'); }
+      });
+    });
+    if (!chks.length) { cerrarHoja(); }
+  };
+  var cancel = document.createElement('button');
+  cancel.type = 'button'; cancel.className = 'cancelar'; cancel.textContent = 'Cancelar';
+  cancel.onclick = cerrarHoja;
+  caja.appendChild(ok);
+  caja.appendChild(cancel);
+}
+
 function menuOficina() {
   var p = est.oficina;
   if (!p) return;
