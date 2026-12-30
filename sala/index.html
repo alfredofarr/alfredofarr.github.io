@@ -85,9 +85,10 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;margin:0}
 #ofiTexto{flex:1;min-height:44px;max-height:110px;padding:11px 14px;border:1px solid var(--linea);border-radius:22px;resize:none;font:inherit;color:inherit}
 #ofiEnviar{padding:0 16px;border-radius:22px;background:var(--negro);color:#fff;font-weight:600}
 @media (min-width:900px){
-  #vista-oficina{display:grid;grid-template-columns:1fr 360px;column-gap:24px;align-items:start}
+  #vista-oficina{display:grid;grid-template-columns:360px 1fr;column-gap:24px;align-items:start}
   #vista-oficina .ofi-cab{grid-column:1 / -1}
-  #ofiChat{margin-top:0;border-top:0;padding-top:0;border-left:1px solid var(--linea);padding-left:18px;position:sticky;top:8px}
+  #ofiChat{grid-column:1;grid-row:2;margin-top:0;border-top:0;padding-top:0;border-right:1px solid var(--linea);padding-right:18px;position:sticky;top:8px}
+  #ofiCuerpo{grid-column:2;grid-row:2}
 }
 html[data-modo="oscuro"] #ofiTexto{background:#1a1a1a;color:#f2f2f2}
 html[data-modo="oscuro"] #ofiEnviar{background:#f2f2f2;color:#111}
@@ -362,7 +363,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v81';
+var VERSION = 'v82';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
