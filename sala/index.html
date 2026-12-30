@@ -26,6 +26,7 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;margin:0}
 #entrada .sub{color:var(--gris);margin:6px 0 26px;font-size:14px}
 .sala-op{display:flex;align-items:center;justify-content:space-between;width:100%;padding:16px 16px;border:1px solid var(--linea);border-radius:14px;margin-bottom:10px;text-align:left;font-size:16px}
 .sala-op:active{background:var(--suave)}
+.sala-op.act{border-color:var(--negro);font-weight:600}
 .sala-op small{color:var(--gris);font-size:12px}
 #usuario,#clave{width:100%;padding:14px 16px;border:1px solid var(--linea);border-radius:14px;margin-bottom:10px;background:#fff}
 #btnEntrar,#btnCrearSala{width:100%;padding:14px 16px;border-radius:14px;background:var(--negro);color:#fff;font-weight:600}
@@ -224,12 +225,13 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
 <!-- ============ ENTRADA ============ -->
 <div id="entrada">
   <h1>Sala FARR</h1>
-  <p class="sub" id="entradaSub">Elige tu sala.</p>
-  <div id="listaSalas"></div>
-  <div class="raya"></div>
-  <input id="usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="usuario (si te lo dieron)">
-  <input id="clave" type="password" autocomplete="current-password" placeholder="o escribe otra llave">
+  <p class="sub" id="entradaSub">Entra con tu usuario y contrasena.</p>
+  <input id="usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tu usuario o correo">
+  <input id="clave" type="password" autocomplete="current-password" placeholder="tu contrasena">
   <button id="btnEntrar">Entrar</button>
+  <div class="raya"></div>
+  <p class="sub" style="margin:0 0 6px">Sala</p>
+  <div id="listaSalas"></div>
   <button id="btnNuevaSala">+ Crear sala nueva</button>
   <div id="nuevaSalaCaja" class="oculto">
     <input id="nuevaSalaNombre" placeholder="Nombre de la sala">
@@ -325,7 +327,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v68';
+var VERSION = 'v69';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -450,13 +452,21 @@ function pintarSalas() {
   if (!cont) return;
   var l = salasGuardadas();
   cont.innerHTML = '';
-  $('entradaSub').textContent = l.length ? 'Elige tu sala.' : 'Escribe tu llave.';
+  if (!l.length) return;
+  var sel = String(est.salaSel || '');
+  var hay = l.filter(function (s) { return String(s.clave) === sel; }).length > 0;
+  if (!hay) { sel = String(l[0].clave); est.salaSel = sel; }
   l.forEach(function (s) {
+    var yo = String(s.clave) === sel;
     var b = document.createElement('button');
     b.type = 'button';
-    b.className = 'sala-op';
-    b.innerHTML = '<span>' + esc(s.nombre) + '</span><small>entrar</small>';
-    b.onclick = function () { entrar(String(s.clave)).catch(mostrarErrorEntrada); };
+    b.className = 'sala-op' + (yo ? ' act' : '');
+    b.innerHTML = '<span>' + esc(s.nombre) + '</span><small>' + (yo ? 'elegida' : '') + '</small>';
+    b.onclick = function () {
+      est.salaSel = String(s.clave);
+      if ($('clave') && !$('clave').value.trim()) $('clave').value = String(s.clave);
+      pintarSalas();
+    };
     cont.appendChild(b);
   });
 }
@@ -1886,6 +1896,7 @@ function iniciar() {
   }
 
   var clave = localStorage.getItem('sala_clave') || '';
+  if (clave) est.salaSel = clave;
   est.usuario = localStorage.getItem('sala_usuario') || '';
   if ($('usuario') && est.usuario) $('usuario').value = est.usuario;
   if (clave) {
