@@ -327,14 +327,14 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v69';
+var VERSION = 'v70';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
 var est = {
   clave: '', nombre: '', maestro: false,
   mensajes: [], tareas: [], proyectos: [], notas: [], presencia: {}, personas: [], accesos: [], empleados: [], bitacora: [],
-  usuario: '', admin: false,
+  usuario: '', admin: false, soloLectura: false,
   oficina: null, vista: 'sala', copia: false
 };
 
@@ -507,8 +507,8 @@ function entrar(clave, usuario) {
     est.empleados = d.empleados || [];
     est.bitacora = d.bitacora || [];
     est.copia = !!d.de_copia;
-    if (d.yo && d.yo.nombre) { est.nombre = d.yo.nombre; est.maestro = false; est.admin = !!d.yo.estructura; }
-    else { est.nombre = YO; est.maestro = true; est.admin = true; }
+    if (d.yo && d.yo.nombre) { est.nombre = d.yo.nombre; est.maestro = false; est.admin = !!d.yo.estructura; est.soloLectura = !!d.yo.soloLectura; }
+    else { est.nombre = YO; est.maestro = true; est.admin = true; est.soloLectura = false; }
     if (!salasGuardadas().some(function (s) { return String(s.clave) === String(clave); })) {
       guardarSalaEnLista(salasGuardadas().length ? 'Sala' : 'Sala FARR', clave, '');
     }
@@ -655,7 +655,7 @@ function pintarOficina() {
   function filaItem(t) {
     var it = document.createElement('div');
     it.className = 'item';
-    var libre = t.estatus !== 'hecha' && !t.toma && !t.asignado;
+    var libre = t.estatus !== 'hecha' && !t.toma && !t.asignado && !est.soloLectura;
     it.innerHTML = '<div class="txt"><div class="tit">' + esc(t.titulo) + '</div>' +
       '<div class="meta">' + esc(metaTarea(t)) + '</div></div>' +
       (libre ? '<button class="tomar" type="button">Tomar</button>' : '') +
@@ -1357,7 +1357,7 @@ function verTarea(t) {
   }
   caja.innerHTML = h;
 
-  if (!hecha) {
+  if (!hecha && !est.soloLectura) {
     var inp = document.createElement('textarea');
     inp.id = 'tvTexto';
     inp.rows = 2;
@@ -1391,6 +1391,13 @@ function verTarea(t) {
       bt2.onclick = function () { terminarTarea(t); };
       caja.appendChild(bt2);
     }
+  }
+  if (est.soloLectura) {
+    var av = document.createElement('div');
+    av.className = 'tv-meta';
+    av.style.marginTop = '12px';
+    av.textContent = 'Solo lectura: puedes ver, no escribir.';
+    caja.appendChild(av);
   }
   var x = document.createElement('button');
   x.type = 'button';
@@ -1439,6 +1446,13 @@ function verBitacora(b) {
   var h = '<div class="tv-meta">' + esc((b.toma ? b.toma + ' · ' : '') + f) + '</div>';
   h += '<div class="tv-det">' + esc(b.decision || '') + '</div>';
   caja.innerHTML = h;
+  if (est.soloLectura) {
+    var av = document.createElement('div');
+    av.className = 'tv-meta';
+    av.style.marginTop = '12px';
+    av.textContent = 'Solo lectura: puedes ver, no escribir.';
+    caja.appendChild(av);
+  }
   var x = document.createElement('button');
   x.type = 'button';
   x.className = 'tv-x';
@@ -1514,7 +1528,7 @@ function pintarListaPanel(cont, lista, conTomar) {
     d.className = 'm-tarea';
     var sub = (t.proyecto || 'sin oficina') + (conTomar ? '' : (t.estatus ? ' · ' + t.estatus : ''));
     d.innerHTML = '<div class="tt">' + esc(t.titulo) + '</div><div class="tm">' + esc(sub) + '</div>';
-    if (conTomar) {
+    if (conTomar && !est.soloLectura) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'tomar';
