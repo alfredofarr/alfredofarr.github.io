@@ -1,5 +1,5 @@
 /* Sala FARR - modo sin internet */
-var CACHE = 'sala-v72';
+var CACHE = 'sala-v73';
 var ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', function (e) {
