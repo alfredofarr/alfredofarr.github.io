@@ -328,7 +328,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v76';
+var VERSION = 'v77';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -754,24 +754,35 @@ function pintarOficina() {
     cont.appendChild(cajaN);
   }
 
-  if (sueltas.length) {
-    var cajaS = document.createElement('div');
-    cajaS.className = 'sec';
-    var cabS = document.createElement('button');
-    cabS.type = 'button';
-    cabS.className = 'sec-cab';
-    cabS.innerHTML = '<span class="nom">Descripcion</span><span class="cuenta">' + sueltas.length + '</span><span class="puntos">⋯</span>';
-    var cuerpoS = document.createElement('div');
-    cuerpoS.className = 'sec-cuerpo';
-    cabS.onclick = function (ev) {
-      if (ev.target.classList.contains('puntos')) { menuSeccion(p, { nombre: 'General', items: sueltas }); return; }
-      cuerpoS.classList.toggle('oculto');
-    };
-    sueltas.forEach(function (t) { cuerpoS.appendChild(filaItem(t)); });
-    cajaS.appendChild(cabS);
-    cajaS.appendChild(cuerpoS);
-    cont.appendChild(cajaS);
+  /* la caja Descripcion va primero, siempre */
+  var cajaS = document.createElement('div');
+  cajaS.className = 'sec';
+  var cabS = document.createElement('button');
+  cabS.type = 'button';
+  cabS.className = 'sec-cab';
+  cabS.innerHTML = '<span class="nom">Descripcion</span><span class="cuenta">' + sueltas.length + '</span><span class="puntos">⋯</span>';
+  var cuerpoS = document.createElement('div');
+  cuerpoS.className = 'sec-cuerpo';
+  cabS.onclick = function (ev) {
+    if (ev.target.classList.contains('puntos')) { menuSeccion(p, { nombre: 'General', items: sueltas }); return; }
+    cuerpoS.classList.toggle('oculto');
+  };
+  if (p.objetivo) {
+    var itO = document.createElement('div');
+    itO.className = 'item';
+    itO.innerHTML = '<div class="txt"><div class="tit" style="font-size:14px;white-space:pre-wrap">' + esc(p.objetivo) + '</div><div class="meta">que es y para que sirve esta oficina</div></div>';
+    if (puedeEditar()) itO.querySelector('.txt').onclick = function () { editarOficina(p); };
+    cuerpoS.appendChild(itO);
   }
+  sueltas.forEach(function (t) { cuerpoS.appendChild(filaItem(t)); });
+  if (!sueltas.length && !p.objetivo) {
+    cuerpoS.innerHTML = '<div class="vacio">Escribe aqui que es esta oficina y para que sirve. Toca los tres puntos.</div>';
+  }
+  cajaS.appendChild(cabS);
+  cajaS.appendChild(cuerpoS);
+  var primero = cont.firstChild;
+  if (primero && primero.tagName === 'P') cont.insertBefore(cajaS, primero.nextSibling);
+  else cont.insertBefore(cajaS, primero);
 }
 
 function pintarMensajes() {
