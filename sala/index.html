@@ -459,6 +459,7 @@ function entrar(clave, usuario) {
     est.personas = d.personas || [];
     est.accesos = d.accesos || [];
     est.presencia = d.presencia || {};
+    est.empleados = d.empleados || [];
     est.copia = !!d.de_copia;
     if (d.yo && d.yo.nombre) { est.nombre = d.yo.nombre; est.maestro = false; }
     else { est.nombre = YO; est.maestro = true; }
@@ -1007,6 +1008,17 @@ function pintarConfig() {
     mm.appendChild(b);
   });
   cont.appendChild(mm);
+
+  if (!est.maestro) {
+    var hv = document.createElement('div');
+    hv.className = 'm-tit';
+    hv.style.marginTop = '22px';
+    hv.textContent = 'Sala';
+    cont.appendChild(hv);
+    fila('Salir de la sala', 'quitar esta sala de la lista', salirDeLaSala);
+    fila('Cerrar sesion', 'volver a pedir la contrasena', cerrarSesion);
+    return;
+  }
 
   var ha = document.createElement('div');
   ha.className = 'm-tit';
