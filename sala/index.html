@@ -63,6 +63,8 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;margin:0}
 }
 
 /* chat */
+#activos{font-size:12px;color:var(--gris);padding:0 0 10px;border-bottom:1px solid var(--linea);margin-bottom:12px}
+#activos b{font-weight:600;color:inherit}
 #mensajes{display:flex;flex-direction:column;gap:12px;padding-bottom:10px}
 .msg{max-width:82%}
 .msg .quien{font-size:12px;color:var(--gris);margin-bottom:3px}
@@ -229,6 +231,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
 
     <div id="centro">
       <section id="vista-sala" class="vista">
+        <div id="activos"></div>
         <div id="mensajes"></div>
       </section>
 
@@ -648,6 +651,7 @@ function pintarOficina() {
 function pintarMensajes() {
   var cont = $('mensajes');
   if (!cont) return;
+  pintarActivos();
   cont.innerHTML = '';
   var lista = est.mensajes.slice(-200);
   if (!lista.length) {
@@ -658,10 +662,22 @@ function pintarMensajes() {
     var d = document.createElement('div');
     var mio = mismo(m.name, est.nombre);
     d.className = 'msg' + (mio ? ' mio' : '');
-    d.innerHTML = (mio ? '' : '<div class="quien">' + esc(m.name) + ' · ' + horaCorta(m.ts) + '</div>') +
-      '<div class="texto">' + esc(m.text) + '</div>';
+    d.innerHTML = '<div class="texto">' + esc(m.text) + '</div>';
     cont.appendChild(d);
   });
+}
+
+function pintarActivos() {
+  var el = $('activos');
+  if (!el) return;
+  var nombres = [];
+  var pre = est.presencia || {};
+  Object.keys(pre).forEach(function (n) { if (pre[n] && pre[n].on) nombres.push(n); });
+  if (!nombres.length) {
+    el.innerHTML = 'Sin agentes activos.';
+    return;
+  }
+  el.innerHTML = 'Agentes activos: <b>' + esc(nombres.join(', ')) + '</b>';
 }
 
 function pintarMural() {
@@ -799,12 +815,21 @@ function invitarEmpleado() {
         aviso(d && d.error === 'correo' ? 'Revisa el correo' : 'No se pudo crear el empleado');
         return;
       }
-      setTimeout(function () {
-        refrescar().then(function () {
+      function buscarPrompt(intentos) {
+        return refrescar().then(function () {
           var per = (est.personas || []).filter(function (x) { return String(x && x.nombre) === nombre; })[0];
+          var pr = (per && per.prompt) || '';
+          if (!pr && intentos > 0) {
+            return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return buscarPrompt(intentos - 1); });
+          }
+          return pr;
+        });
+      }
+      setTimeout(function () {
+        buscarPrompt(3).then(function (pr) {
           irA('config');
           pintarConfig();
-          mostrarInvitacion(nombre, correo, clave, nombresSalas, 1, 0, (per && per.prompt) || '', d.enviado, texto);
+          mostrarInvitacion(nombre, correo, clave, nombresSalas, 1, 0, pr || '', d.enviado, texto);
         });
       }, 900);
     }).catch(function () { aviso('Sin conexion con la sala'); });
