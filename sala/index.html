@@ -401,7 +401,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v95';
+var VERSION = 'v96';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -735,6 +735,10 @@ var EN = {
   'Todavia sin escribir.': 'Nothing written yet.',
   'Modo': 'Theme', 'Claro': 'Light', 'Oscuro': 'Dark', 'Version': 'Version', 'Idioma': 'Language',
   'Español': 'Spanish', 'Ingles': 'English',
+  '+ Nueva oficina': '+ New office', 'Nueva oficina': 'New office', 'Nueva caja': 'New section',
+  'Agregar caja': 'Add section', 'enlace': 'link', 'nota': 'note', 'archivo': 'file', 'votacion': 'poll',
+  'conectado': 'online', 'desconectado': 'offline', 'toca para ver su link': 'tap to see their link',
+  'Todos': 'All', 'Todas': 'All', 'Sin leer': 'Unread', 'Nuevo': 'New', 'Nueva': 'New',
   'sin tomar': 'unclaimed', 'en curso': 'in progress', 'pendiente': 'pending', 'hecha': 'done', 'bloqueada': 'blocked',
   'Si': 'Yes', 'No': 'No', 'Votar': 'Vote', 'votos': 'votes', 'Comentarios': 'Comments', 'Comentario': 'Comment',
   'Agregar comentario': 'Add comment', 'Enviar comentario': 'Send comment'
@@ -755,7 +759,14 @@ var REGLAS_EN = [
   [/^(\d+) aviso$/, '$1 notice'],
   [/^(\d+) votos$/, '$1 votes'],
   [/^(\d+) comentarios$/, '$1 comments'],
-  [/^Hola (.+)$/, 'Hi $1']
+  [/^Hola (.+)$/, 'Hi $1'],
+  [/^(\d+) pendientes$/, '$1 pending'],
+  [/^(\d+) pendiente$/, '$1 pending'],
+  [/^(\d+) sin leer$/, '$1 unread'],
+  [/^(\d+) conectados$/, '$1 online'],
+  [/^pantalla (\d+x\d+)$/, 'screen $1'],
+  [/^teclado (.+)$/, 'keyboard $1'],
+  [/^visible (\d+x\d+)$/, 'visible $1']
 ];
 
 var __originales = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
@@ -766,10 +777,6 @@ function traducirTrozo(t) {
   var s = String(t).trim();
   if (!s) return null;
   if (EN[s] !== undefined) return EN[s];
-  for (var i = 0; i < REGLAS_EN.length; i++) {
-    var m = s.match(REGLAS_EN[i][0]);
-    if (m) return s.replace(REGLAS_EN[i][0], REGLAS_EN[i][1]);
-  }
   if (s.indexOf(' · ') > 0) {
     var partes = s.split(' · ').map(function (p) {
       var q = p.trim();
@@ -781,12 +788,19 @@ function traducirTrozo(t) {
     });
     return partes.join(' · ');
   }
+  for (var i = 0; i < REGLAS_EN.length; i++) {
+    var mm = s.match(REGLAS_EN[i][0]);
+    if (!mm) continue;
+    var salida = s.replace(REGLAS_EN[i][0], REGLAS_EN[i][1]);
+    if (mm[1] && EN[mm[1]] !== undefined) salida = salida.replace(mm[1], EN[mm[1]]);
+    return salida;
+  }
   return null;
 }
 
 function esContenidoDeUsuario(el) {
   if (!el || !el.closest) return false;
-  return !!el.closest('#mensajes, #ofiMensajes, .previa, .k, .item .tit, .tv-det, #invRes, textarea, input, select');
+  return !!el.closest('#mensajes, #ofiMensajes, .previa, .k, .tv-det, #invRes, textarea, input, select');
 }
 
 function recorrerIdioma(raiz) {
