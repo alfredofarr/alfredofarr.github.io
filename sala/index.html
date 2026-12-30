@@ -328,14 +328,14 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v72';
+var VERSION = 'v73';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
 var est = {
   clave: '', nombre: '', maestro: false,
   mensajes: [], tareas: [], proyectos: [], notas: [], presencia: {}, personas: [], accesos: [], empleados: [], bitacora: [],
-  usuario: '', admin: false, soloLectura: false,
+  usuario: '', admin: false, soloLectura: false, secciones: [],
   oficina: null, vista: 'sala', copia: false
 };
 
@@ -512,6 +512,7 @@ function entrar(clave, usuario) {
     est.tareas = d.tareas || [];
     est.proyectos = d.proyectos || [];
     est.notas = d.notas || [];
+    est.secciones = d.secciones || [];
     est.personas = d.personas || [];
     est.accesos = d.accesos || [];
     est.presencia = d.presencia || {};
@@ -641,6 +642,9 @@ function pintarOficina() {
   });
   (est.notas || []).forEach(function (nt) {
     if (mismo(nt.proyecto, p.nombre) && nt.cuenta) agregarSeccion(nt.cuenta);
+  });
+  (est.secciones || []).forEach(function (sc) {
+    if (mismo(sc.proyecto, p.nombre) && sc.nombre) agregarSeccion(sc.nombre);
   });
 
   var atras = $('ofiAtras'), mas = $('ofiAgregar'), pts = $('ofiPuntos');
@@ -1714,7 +1718,9 @@ function insertarImagenSeccion(p, s) {
 function borrarSeccion(p, s) {
   confirmarBorrado('la seccion "' + s.nombre + '" y sus ' + s.items.length + ' tareas', function () {
     s.items.forEach(function (t) { apiPost({ action: 'task_del', id: t.id }); });
-    setTimeout(refrescar, 600);
+    apiPost({ action: 'seccion_set', proyecto: p.nombre, nombre: s.nombre, on: false }).then(function () {
+      setTimeout(refrescar, 700);
+    });
   });
 }
 
@@ -1782,6 +1788,7 @@ function refrescar() {
     est.tareas = d.tareas || [];
     est.proyectos = d.proyectos || [];
     est.notas = d.notas || [];
+    est.secciones = d.secciones || [];
     est.personas = d.personas || [];
     est.accesos = d.accesos || [];
     est.presencia = d.presencia || {};
