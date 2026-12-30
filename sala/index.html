@@ -47,6 +47,7 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;margin:0}
 #barra .logo{font-family:Georgia,serif;font-size:19px;flex:1;text-align:center}
 #flecha{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:18px}
 #flecha:active,#btnOficinas:active{background:var(--suave)}
+#btnIdioma{margin-left:auto;margin-right:8px;padding:6px 10px;border:1px solid var(--linea);border-radius:10px;font-size:12px;font-weight:600;color:var(--gris);background:#fff}
 #estado{font-size:12px;color:var(--gris);min-width:34px;text-align:right}
 
 #cuerpo{flex:1;display:flex;min-height:0;position:relative}
@@ -281,6 +282,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
   <h1>Sala FARR</h1>
   <p class="sub" id="entradaSub">Entra con tu usuario y contrasena.</p>
   <p class="sub" style="margin:-8px 0 14px"><a href="https://alfredofarr.github.io/sala/manual/" target="_blank" style="text-decoration:underline">Manual de funciones</a></p>
+  <button id="btnIdioma2" type="button" style="width:auto;margin:0 0 14px;padding:8px 14px;border:1px solid var(--linea);border-radius:10px;background:#fff;color:var(--gris);font-size:13px;font-weight:600">English</button>
   <input id="usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tu usuario o correo">
   <input id="clave" type="password" autocomplete="current-password" placeholder="tu contrasena">
   <button id="btnEntrar">Entrar</button>
@@ -306,6 +308,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
   <header id="barra">
     <button id="flecha" aria-label="Oficinas"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div class="logo" id="tituloSala">Sala FARR</div>
+    <button id="btnIdioma" type="button" aria-label="Language">EN</button>
     <span id="estado"></span>
   </header>
 
@@ -398,7 +401,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v94';
+var VERSION = 'v95';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -664,6 +667,202 @@ function engancharTeclado() {
     t.addEventListener('focus', function () { crecerCampo(t); });
   });
   ajustarTeclado();
+}
+
+/* ---------------- idioma (ES / EN) ---------------- */
+var IDIOMA = 'es';
+var EN = {
+  'Sala': 'Room', 'Oficinas': 'Offices', 'Mural': 'Board', 'Config': 'Settings', 'Configuración': 'Settings',
+  'Oficina': 'Office', 'Opciones': 'Options', 'Lista': 'List', 'Descripcion': 'Description', 'Notas': 'Notes',
+  'Avisos': 'Notices', 'Tareas abiertas': 'Open tasks', 'Tareas asignadas': 'Assigned tasks',
+  'Tareas sin asignar': 'Unassigned tasks', 'Bitacora': 'Log', 'Chat de esta oficina': 'Office chat',
+  'Agentes': 'Agents', 'Empleados': 'Employees', 'Agentes activos: ': 'Active agents: ',
+  'Entrar': 'Sign in', 'Entra con tu usuario y contrasena.': 'Sign in with your user and password.',
+  'Crear sala': 'Create room', '+ Crear sala nueva': '+ New room', 'Entrar a la sala': 'Enter the room',
+  'Entrar a': 'Enter', 'Salir de la sala': 'Leave the room', 'Cerrar sesion': 'Sign out',
+  'Guarda esta contraseña. Si la olvidas no se puede recuperar.': 'Save this password. If you lose it, it cannot be recovered.',
+  'Manual de funciones': 'User manual', 'Contraseña nueva': 'New password', 'Contraseña cambiada': 'Password changed',
+  'El usuario no coincide con esa contrasena.': 'That user does not match that password.',
+  'Esa contraseña ya está en uso.': 'That password is already in use.',
+  'La contraseña necesita 6 caracteres o más.': 'The password needs 6 characters or more.',
+  'mínimo 6 caracteres': 'at least 6 characters',
+  'La llave guardada ya no es valida. Escribe otra.': 'The saved key is no longer valid. Enter another one.',
+  'Tu acceso a la sala vencio. Pide uno nuevo.': 'Your access to the room expired. Ask for a new one.',
+  'No se pudo crear la sala.': 'The room could not be created.',
+  'No se pudo abrir el link. Toca Entrar.': 'The link could not be opened. Tap Sign in.',
+  'Enviar': 'Send', 'Escribe en esta oficina': 'Write in this office', 'Escribe en la sala': 'Write in the room',
+  'Escribe en la oficina': 'Write in the office',
+  'Agregar tarea': 'Add task', 'Agregar tarea aqui': 'Add task here', 'Agregar enlace': 'Add link',
+  'Agregar archivo': 'Add file', 'Agregar nota': 'Add note', 'Agregar votacion': 'Add poll', 'Agregar agente': 'Add agent',
+  'Agregar a ': 'Add to ', 'Mover arriba': 'Move up', 'Mover abajo': 'Move down',
+  'Mover a otra oficina': 'Move to another office', 'Cambiar nombre': 'Rename', 'Cambiar nombre de la caja': 'Rename section',
+  'Cambiar descripcion': 'Change description', 'Cambiar la descripcion': 'Change the description',
+  'Borrar': 'Delete', 'Borrar caja': 'Delete section', 'Tomar': 'Take', 'Marcar como hecha': 'Mark as done',
+  'Necesita decision de Freddy (❗)': "Needs Freddy's decision (❗)", 'Quitar el ❗ de decision': 'Remove the ❗',
+  'Insertar imagen o enlace': 'Insert image or link', 'Quien entra': 'Who gets in', 'Invitar empleado': 'Invite employee',
+  'Abrir': 'Open', 'Abrirlo en mi correo': 'Open it in my email', 'Abrir el link': 'Open the link',
+  'Guardar': 'Save', 'Cancelar': 'Cancel', 'Ver': 'View', 'Editar': 'Edit',
+  'Copiar la contrasena': 'Copy the password', 'Copiar el mensaje para su agente': "Copy the message for their agent",
+  'Copiar el link': 'Copy the link', 'Guardar el mensaje del agente': 'Save the agent message',
+  'Como se llama': 'What it is called', 'El enlace': 'The link', 'La nota': 'The note', 'Nuevo nombre': 'New name',
+  'Que hay que hacer': 'What needs doing', 'Que hiciste y como quedo': 'What you did and how it turned out',
+  'Como te fue (esto se va a la bitacora)': 'How it went (this goes to the log)',
+  'Fecha limite (opcional)': 'Due date (optional)', 'Fecha limite (opcional, 2026-12-31)': 'Due date (optional, 2026-12-31)',
+  'Seccion (dejala vacia para que quede suelta)': 'Section (leave it empty to keep it loose)',
+  'Detalle': 'Details', 'Nombre de la oficina': 'Office name', 'Nombre que le asignas': 'Name you assign',
+  'Correo del empleado': 'Employee email', 'A que salas va a tener acceso': 'Which rooms they get access to',
+  'Contrasena (respaldo)': 'Password (backup)', 'Empleado': 'Employee', 'La descripcion': 'The description',
+  'Caja creada: ': 'Section created: ', 'No se pudo crear la caja': 'The section could not be created',
+  'Enlace agregado a la caja': 'Link added to the section', 'Falta el enlace': 'The link is missing',
+  'No se pudo agregar el enlace': 'The link could not be added', 'Nota agregada a la caja': 'Note added to the section',
+  'Nota guardada': 'Note saved', 'No se pudo guardar la nota': 'The note could not be saved',
+  'Tarea agregada': 'Task added', 'Oficina creada': 'Office created', 'No se pudo mover': 'It could not be moved',
+  'No se pudo guardar': 'It could not be saved', 'No se pudo enviar': 'It could not be sent',
+  'No se pudo copiar': 'It could not be copied', 'Mensaje copiado': 'Message copied', 'Mensaje guardado': 'Message saved',
+  'Contrasena copiada': 'Password copied', 'No se pudo cerrar': 'It could not be closed',
+  'No se pudo marcar': 'It could not be marked', 'Ya no pide decision': 'It no longer asks for a decision',
+  'El archivo es muy grande (maximo 700 KB)': 'The file is too large (700 KB max)',
+  'Sin conexion': 'No connection', 'Sin conexion con la sala': 'No connection to the room',
+  'Sin conexion con la sala. Intenta otra vez.': 'No connection to the room. Try again.',
+  'Sin conexión con la sala': 'No connection to the room',
+  'Sin conexion y sin copia guardada. Toca Entrar para reintentar.': 'No connection and no saved copy. Tap Sign in to retry.',
+  'Nada.': 'Nothing.', 'Sin avisos.': 'No notices.', 'Sin nada aqui todavia.': 'Nothing here yet.',
+  'Sin agentes activos.': 'No active agents.', 'Todavia no hay agentes en la sala.': 'No agents in the room yet.',
+  'Todavia no hay empleados aceptados.': 'No accepted employees yet.',
+  'Todavia no hay mensajes en esta oficina.': 'No messages in this office yet.',
+  'Esta oficina esta vacia. Abre los tres puntos para agregar lo primero.': 'This office is empty. Open the three dots to add the first thing.',
+  'Que es y para que sirve esta oficina': 'What this office is and what it is for',
+  'Todavia sin escribir.': 'Nothing written yet.',
+  'Modo': 'Theme', 'Claro': 'Light', 'Oscuro': 'Dark', 'Version': 'Version', 'Idioma': 'Language',
+  'Español': 'Spanish', 'Ingles': 'English',
+  'sin tomar': 'unclaimed', 'en curso': 'in progress', 'pendiente': 'pending', 'hecha': 'done', 'bloqueada': 'blocked',
+  'Si': 'Yes', 'No': 'No', 'Votar': 'Vote', 'votos': 'votes', 'Comentarios': 'Comments', 'Comentario': 'Comment',
+  'Agregar comentario': 'Add comment', 'Enviar comentario': 'Send comment'
+};
+var REGLAS_EN = [
+  [/^vence (.+)$/, 'due $1'],
+  [/^atrasada \(vence (.+)\)$/, 'overdue (due $1)'],
+  [/^la pide (.+)$/, 'requested by $1'],
+  [/^la tiene (.+)$/, 'assigned to $1'],
+  [/^Caja: (.+)$/, 'Section: $1'],
+  [/^Caja creada: (.+)$/, 'Section created: $1'],
+  [/^Agregar a (.+)$/, 'Add to $1'],
+  [/^(\d+) mensajes$/, '$1 messages'],
+  [/^(\d+) mensaje$/, '$1 message'],
+  [/^(\d+) tareas$/, '$1 tasks'],
+  [/^(\d+) tarea$/, '$1 task'],
+  [/^(\d+) avisos$/, '$1 notices'],
+  [/^(\d+) aviso$/, '$1 notice'],
+  [/^(\d+) votos$/, '$1 votes'],
+  [/^(\d+) comentarios$/, '$1 comments'],
+  [/^Hola (.+)$/, 'Hi $1']
+];
+
+var __originales = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
+var __aplicando = false;
+var __pendiente = false;
+
+function traducirTrozo(t) {
+  var s = String(t).trim();
+  if (!s) return null;
+  if (EN[s] !== undefined) return EN[s];
+  for (var i = 0; i < REGLAS_EN.length; i++) {
+    var m = s.match(REGLAS_EN[i][0]);
+    if (m) return s.replace(REGLAS_EN[i][0], REGLAS_EN[i][1]);
+  }
+  if (s.indexOf(' · ') > 0) {
+    var partes = s.split(' · ').map(function (p) {
+      var q = p.trim();
+      if (EN[q] !== undefined) return EN[q];
+      for (var j = 0; j < REGLAS_EN.length; j++) {
+        if (REGLAS_EN[j][0].test(q)) return q.replace(REGLAS_EN[j][0], REGLAS_EN[j][1]);
+      }
+      return q;
+    });
+    return partes.join(' · ');
+  }
+  return null;
+}
+
+function esContenidoDeUsuario(el) {
+  if (!el || !el.closest) return false;
+  return !!el.closest('#mensajes, #ofiMensajes, .previa, .k, .item .tit, .tv-det, #invRes, textarea, input, select');
+}
+
+function recorrerIdioma(raiz) {
+  if (!raiz) return;
+  var w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, null);
+  var n;
+  var cambios = 0;
+  while ((n = w.nextNode())) {
+    var p = n.parentNode;
+    if (!p || /^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(p.tagName)) continue;
+    if (esContenidoDeUsuario(p)) continue;
+    if (!__originales.has(n)) __originales.set(n, n.nodeValue);
+    var orig = __originales.get(n);
+    if (IDIOMA !== 'en') {
+      if (n.nodeValue !== orig) { n.nodeValue = orig; cambios++; }
+      continue;
+    }
+    var tr = traducirTrozo(orig);
+    if (tr === null) continue;
+    var nuevo = orig.replace(orig.trim(), tr);
+    if (n.nodeValue !== nuevo) { n.nodeValue = nuevo; cambios++; }
+  }
+  var campos = raiz.querySelectorAll ? raiz.querySelectorAll('[placeholder],[aria-label],[title]') : [];
+  for (var i = 0; i < campos.length; i++) {
+    var el = campos[i];
+    ['placeholder', 'aria-label', 'title'].forEach(function (at) {
+      var v = el.getAttribute(at);
+      if (!v) return;
+      var clave = '__i18n_' + at;
+      if (!el[clave]) el[clave] = v;
+      var base = el[clave];
+      if (IDIOMA !== 'en') { if (el.getAttribute(at) !== base) { el.setAttribute(at, base); cambios++; } return; }
+      var t2 = traducirTrozo(base);
+      if (t2 === null) return;
+      if (el.getAttribute(at) !== t2) { el.setAttribute(at, t2); cambios++; }
+    });
+  }
+  return cambios;
+}
+
+function aplicarIdioma() {
+  if (__aplicando) { __pendiente = true; return; }
+  __aplicando = true;
+  try {
+    recorrerIdioma(document.body);
+    var b = $('btnIdioma');
+    if (b) b.textContent = IDIOMA === 'en' ? 'ES' : 'EN';
+    var b2 = $('btnIdioma2');
+    if (b2) b2.textContent = IDIOMA === 'en' ? 'Español' : 'English';
+    document.documentElement.setAttribute('lang', IDIOMA);
+  } finally {
+    setTimeout(function () {
+      __aplicando = false;
+      if (__pendiente) { __pendiente = false; aplicarIdioma(); }
+    }, 0);
+  }
+}
+
+function ponerIdioma(idi) {
+  IDIOMA = idi === 'en' ? 'en' : 'es';
+  try { localStorage.setItem('sala_idioma', IDIOMA); } catch (e) { }
+  aplicarIdioma();
+}
+
+function idiomaGuardado() {
+  try { return localStorage.getItem('sala_idioma') === 'en' ? 'en' : 'es'; } catch (e) { return 'es'; }
+}
+
+function vigilarIdioma() {
+  if (typeof MutationObserver === 'undefined') return;
+  var obs = new MutationObserver(function () {
+    if (__aplicando) return;
+    clearTimeout(window.__tIdioma);
+    window.__tIdioma = setTimeout(aplicarIdioma, 40);
+  });
+  obs.observe(document.body, { childList: true, subtree: true, characterData: true });
 }
 
 /* ---------------- entrar ---------------- */
@@ -2448,6 +2647,11 @@ function iniciar() {
   var clave = localStorage.getItem('sala_clave') || '';
   if (clave) est.salaSel = clave;
   engancharTeclado();
+  IDIOMA = idiomaGuardado();
+  vigilarIdioma();
+  al('btnIdioma', 'click', function () { ponerIdioma(IDIOMA === 'en' ? 'es' : 'en'); });
+  al('btnIdioma2', 'click', function () { ponerIdioma(IDIOMA === 'en' ? 'es' : 'en'); });
+  setTimeout(aplicarIdioma, 0);
   est.usuario = localStorage.getItem('sala_usuario') || '';
   if ($('usuario') && est.usuario) $('usuario').value = est.usuario;
   if (clave) {
