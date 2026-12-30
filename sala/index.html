@@ -378,7 +378,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v83';
+var VERSION = 'v84';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -986,7 +986,7 @@ function pintarMural() {
   cont.appendChild(cuadros);
 
   var entradas = [
-    { k: 'pendientes', t: 'Pendientes', n: pend.length },
+    { k: 'pendientes', t: 'Tareas asignadas', n: pend.filter(function (t) { return mismo(t.toma, est.nombre); }).length },
     { k: 'sinasignar', t: 'Tareas sin asignar', n: sinDueno.length },
     { k: 'avisos', t: 'Avisos', n: avisos.length },
     { k: 'bitacora', t: 'Bitacora', n: (est.bitacora || []).length }
@@ -1761,7 +1761,7 @@ function pintarListaPanel(cont, lista, conTomar) {
 }
 
 function abrirListaMural(k) {
-  var titulo = k === 'pendientes' ? 'Pendientes' : k === 'sinasignar' ? 'Tareas sin asignar' : k === 'avisos' ? 'Avisos' : 'Bitacora';
+  var titulo = k === 'pendientes' ? 'Tareas asignadas' : k === 'sinasignar' ? 'Tareas sin asignar' : k === 'avisos' ? 'Avisos' : 'Bitacora';
   $('mlTitulo').textContent = titulo;
   var cont = $('mlCuerpo');
   cont.innerHTML = '';
@@ -1777,8 +1777,9 @@ function abrirListaMural(k) {
   var caja = document.createElement('div');
   caja.className = 'sec';
   if (k === 'pendientes') {
-    if (!pend.length) caja.innerHTML = '<div class="vacio">Nada pendiente.</div>';
-    pend.forEach(function (t) { caja.appendChild(filaTarea(t)); });
+    var mias2 = pend.filter(function (t) { return mismo(t.toma, est.nombre); });
+    if (!mias2.length) caja.innerHTML = '<div class="vacio">No tienes tareas asignadas.</div>';
+    mias2.forEach(function (t) { caja.appendChild(filaTarea(t)); });
   } else if (k === 'sinasignar') {
     var libres = pend.filter(function (t) { return !t.toma && !t.asignado; });
     if (!libres.length) caja.innerHTML = '<div class="vacio">Todas las tareas tienen dueno.</div>';
