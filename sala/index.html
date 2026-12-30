@@ -401,7 +401,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v98';
+var VERSION = 'v99';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -777,7 +777,8 @@ var REGLAS_EN = [
   [/^teclado (.+)$/, 'keyboard $1'],
   [/^visible (\d+x\d+)$/, 'visible $1'],
   [/^Salas: (.+)$/, 'Rooms: $1'],
-  [/^(.+) desde (\d{1,2} \w+ \d{4})$/, '$1 since $2']
+  [/^(.+) desde (\d{1,2} \w+ \d{4})$/, '$1 since $2'],
+  [/^desde (.+)$/, 'since $1']
 ];
 
 var __originales = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
