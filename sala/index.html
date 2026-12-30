@@ -323,7 +323,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v63';
+var VERSION = 'v64';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -1082,7 +1082,10 @@ function pintarConfig() {
       var on = !!(pre && pre.on);
       var it = document.createElement('div');
       it.className = 'item';
-      it.innerHTML = '<div class="txt"><div class="tit">' + esc(nom) + '</div><div class="meta">' + (on ? 'conectado' : 'desconectado') + '</div></div>';
+      it.innerHTML = '<div class="txt"><div class="tit">' + esc(nom) + '</div><div class="meta">' + (on ? 'conectado' : 'desconectado') + ' · toca para ver su link</div></div>' +
+        '<button class="puntos" type="button">⋯</button>';
+      it.querySelector('.txt').onclick = function () { verAgente(nom); };
+      it.querySelector('.puntos').onclick = function (ev) { ev.stopPropagation(); verAgente(nom); };
       cajaG.appendChild(it);
     });
     cont.appendChild(cajaG);
@@ -1337,8 +1340,6 @@ function tomarTarea(t, enLaHoja) {
   apiPost({ action: 'task_take', id: t.id, name: est.nombre }).then(function () {
     return apiPost({ action: 'comment', id: t.id, name: est.nombre, text: 'Yo lo hago' });
   }).then(function () {
-    return apiPost({ action: 'send', id: nuevoId('m'), name: est.nombre, text: 'la tomo ' + (est.nombre || YO) + ': ' + (t.titulo || '') });
-  }).then(function () {
     return refrescar();
   }).then(function () {
     aviso('Queda a tu nombre');
@@ -1380,6 +1381,42 @@ function verBitacora(b) {
   x.textContent = 'Cerrar';
   x.onclick = cerrarHoja;
   caja.appendChild(x);
+}
+
+
+function verAgente(nombre) {
+  var per = (est.personas || []).filter(function (x) { return String(x && x.nombre) === String(nombre); })[0] || {};
+  apiGetParams({ action: 'pase_get', nombre: nombre }).then(function (d) {
+    var caja = cajaTarea();
+    $('hojaTitulo').textContent = nombre;
+    if (!d || !d.ok || !d.pase) {
+      caja.innerHTML = '<div class="tv-vacio">No se pudo leer el link de ' + esc(nombre) + '.</div>';
+      var x0 = document.createElement('button');
+      x0.type = 'button'; x0.className = 'tv-x'; x0.textContent = 'Cerrar'; x0.onclick = cerrarHoja;
+      caja.appendChild(x0);
+      return;
+    }
+    var link = 'https://alfredofarr.github.io/sala/?pase=' + encodeURIComponent(d.pase);
+    var clave = String(per.llave || '');
+    var h = '<div class="tv-meta">Su link de acceso. Lo abre y entra a su sesion, sin contrasena. No caduca.</div>';
+    h += '<a class="tv-link" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(link) + '</a>';
+    h += '<div class="tv-sub">Respaldo</div>';
+    h += '<div class="tv-det">Usuario: ' + esc(nombre) + (clave ? '\nContrasena: ' + esc(clave) : '') + '</div>';
+    caja.innerHTML = h;
+    var copiar = document.createElement('button');
+    copiar.type = 'button'; copiar.className = 'tv-b principal'; copiar.textContent = 'Copiar el link';
+    copiar.onclick = function () {
+      try { navigator.clipboard.writeText(link); aviso('Link copiado'); } catch (e) { aviso('No se pudo copiar'); }
+    };
+    caja.appendChild(copiar);
+    var abrir = document.createElement('button');
+    abrir.type = 'button'; abrir.className = 'tv-b'; abrir.textContent = 'Abrir el link';
+    abrir.onclick = function () { window.open(link, '_blank'); };
+    caja.appendChild(abrir);
+    var x = document.createElement('button');
+    x.type = 'button'; x.className = 'tv-x'; x.textContent = 'Cerrar'; x.onclick = cerrarHoja;
+    caja.appendChild(x);
+  }).catch(function () { aviso('No se pudo leer el link'); });
 }
 
 /* ---------------- panel: tareas abiertas y asignadas ---------------- */
@@ -1740,6 +1777,28 @@ function iniciar() {
 
   if ('serviceWorker' in navigator) {
     try { navigator.serviceWorker.register('sw.js'); } catch (e) {}
+  }
+
+  var pase = '';
+  try { pase = new URLSearchParams(location.search).get('pase') || ''; } catch (eP) { pase = ''; }
+  if (pase) {
+    $('entradaSub').textContent = 'Entrando...';
+    fetch(SALA_URL + '?pase=' + encodeURIComponent(pase) + '&t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.ok || !d.pase) {
+          $('entradaSub').textContent = 'Elige tu sala.';
+          $('errorClave').textContent = 'Este link no sirve. Pide otro.';
+          return;
+        }
+        try { history.replaceState(null, '', location.pathname); } catch (e2) {}
+        return entrar(d.clave, d.usuario);
+      })
+      .catch(function () {
+        $('entradaSub').textContent = 'Elige tu sala.';
+        $('errorClave').textContent = 'No se pudo abrir el link. Toca Entrar.';
+      });
+    return;
   }
 
   var clave = localStorage.getItem('sala_clave') || '';
