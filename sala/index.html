@@ -99,6 +99,35 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;margin:0}
 .m-fila{font-size:13px;padding:6px 4px;border-bottom:1px solid var(--linea);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .m-vacio{font-size:13px;color:var(--gris);padding:4px}
 
+
+/* tarea abierta */
+#tareaCaja{padding:6px 20px 4px;max-height:70vh;overflow-y:auto}
+#tareaCaja .tv-tit{font-size:21px;line-height:1.25;font-weight:600;margin:10px 0 6px}
+#tareaCaja .tv-meta{font-size:13px;color:var(--gris);margin-bottom:12px}
+#tareaCaja .tv-det{font-size:15px;line-height:1.45;margin-bottom:10px;white-space:pre-wrap}
+#tareaCaja .tv-link{display:block;font-size:14px;word-break:break-all;text-decoration:underline;margin:2px 0 14px}
+#tareaCaja .tv-sub{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--gris);margin:14px 0 8px}
+#tareaCaja .tv-vacio{font-size:14px;color:var(--gris);margin-bottom:10px}
+#tareaCaja .tv-hilo{border-top:1px solid var(--linea)}
+#tareaCaja .tv-c{padding:10px 0;border-bottom:1px solid var(--linea)}
+#tareaCaja .tv-n{font-size:12px;color:var(--gris);margin-bottom:2px}
+#tareaCaja .tv-t{font-size:15px;line-height:1.4;white-space:pre-wrap}
+#tareaCaja textarea{width:100%;padding:12px 14px;border:1px solid var(--linea);border-radius:12px;background:#fff;margin-top:12px;font:inherit;color:inherit;min-height:64px}
+#tareaCaja .tv-b{display:block;width:100%;margin-top:10px;padding:13px;border-radius:12px;border:1px solid var(--linea)}
+#tareaCaja .tv-b.principal{background:var(--negro);color:#fff;border:0;font-weight:600}
+#tareaCaja .tv-x{display:block;width:100%;margin:8px 0 6px;padding:12px;color:var(--gris)}
+html[data-modo="oscuro"] #tareaCaja textarea{background:#1a1a1a;color:#f2f2f2}
+html[data-modo="oscuro"] #tareaCaja .tv-b.principal{background:#f2f2f2;color:#111}
+.tomar{padding:7px 12px;border:1px solid var(--linea);border-radius:10px;font-size:13px;font-weight:600}
+.tomar:active{background:var(--suave)}
+.m-tarea{padding:8px 4px;border-bottom:1px solid var(--linea);cursor:pointer}
+.m-tarea .tt{font-size:13px;line-height:1.3}
+.m-tarea .tm{font-size:11px;color:var(--gris);margin-top:2px}
+.m-tarea .tomar{display:inline-block;margin-top:6px;padding:5px 10px;font-size:12px}
+.m-bit{padding:11px 13px;border:1px solid var(--linea);border-radius:12px;margin-bottom:8px;cursor:pointer}
+.m-bit .t{font-size:14px;line-height:1.4}
+.m-bit .f{font-size:12px;color:var(--gris);margin-top:4px}
+
 /* mural */
 .mural h2{font-size:24px;margin-bottom:14px}
 .grupo{margin-bottom:22px}
@@ -227,6 +256,10 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
     <aside id="panel">
       <div class="tit">Avisos</div>
       <div id="avisosPanel"></div>
+      <div class="tit">Tareas abiertas</div>
+      <div id="abiertasPanel"></div>
+      <div class="tit">Tareas asignadas</div>
+      <div id="asignadasPanel"></div>
     </aside>
 
     <div id="centro">
@@ -290,13 +323,13 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v60';
+var VERSION = 'v63';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
 var est = {
   clave: '', nombre: '', maestro: false,
-  mensajes: [], tareas: [], proyectos: [], notas: [], presencia: {}, personas: [], accesos: [], empleados: [],
+  mensajes: [], tareas: [], proyectos: [], notas: [], presencia: {}, personas: [], accesos: [], empleados: [], bitacora: [],
   usuario: '',
   oficina: null, vista: 'sala', copia: false
 };
@@ -460,6 +493,7 @@ function entrar(clave, usuario) {
     est.accesos = d.accesos || [];
     est.presencia = d.presencia || {};
     est.empleados = d.empleados || [];
+    est.bitacora = d.bitacora || [];
     est.copia = !!d.de_copia;
     if (d.yo && d.yo.nombre) { est.nombre = d.yo.nombre; est.maestro = false; }
     else { est.nombre = YO; est.maestro = true; }
@@ -482,6 +516,7 @@ function pintar() {
   pintarMensajes();
   pintarOficina();
   pintarMural();
+  pintarPanelTareas();
   pintarComp();
 }
 
@@ -594,15 +629,15 @@ function pintarOficina() {
   function filaItem(t) {
     var it = document.createElement('div');
     it.className = 'item';
-    var meta = [];
-    if (t.pide) meta.push('pide ' + t.pide);
-    if (t.toma) meta.push('toma ' + t.toma);
-    if (t.estatus) meta.push(t.estatus);
-    if (t.fecha) meta.push(fechaCorta(t.fecha));
+    var libre = t.estatus !== 'hecha' && !t.toma && !t.asignado;
     it.innerHTML = '<div class="txt"><div class="tit">' + esc(t.titulo) + '</div>' +
-      (meta.length ? '<div class="meta">' + esc(meta.join(' · ')) + '</div>' : '') + '</div>' +
+      '<div class="meta">' + esc(metaTarea(t)) + '</div></div>' +
+      (libre ? '<button class="tomar" type="button">Tomar</button>' : '') +
       '<button class="puntos" type="button">⋯</button>';
-    it.querySelector('.puntos').onclick = function () { menuTarea(p, t); };
+    it.querySelector('.txt').onclick = function () { verTarea(t); };
+    var bt = it.querySelector('.tomar');
+    if (bt) bt.onclick = function (ev) { ev.stopPropagation(); tomarTarea(t); };
+    it.querySelector('.puntos').onclick = function (ev) { ev.stopPropagation(); menuTarea(p, t); };
     return it;
   }
 
@@ -721,10 +756,15 @@ function pintarMural() {
     lista.forEach(function (x) {
       var it = document.createElement('div');
       it.className = 'item';
-      var meta = esTarea ? (x.proyecto || 'sin oficina') + (x.cuenta ? ' · ' + x.cuenta : '') : (x.name || '');
+      var meta = esTarea ? (x.proyecto || 'sin oficina') + (x.cuenta ? ' · ' + x.cuenta : '') + (x.toma ? ' · la tiene ' + x.toma : '') : (x.name || '');
       it.innerHTML = '<div class="txt"><div class="tit">' + esc(esTarea ? x.titulo : x.text) + '</div>' +
         '<div class="meta">' + esc(meta) + '</div></div><button class="puntos" type="button">⋯</button>';
-      it.querySelector('.puntos').onclick = function () {
+      it.querySelector('.txt').onclick = function () {
+        if (esTarea) verTarea(x);
+        else menuAviso(x);
+      };
+      it.querySelector('.puntos').onclick = function (ev) {
+        ev.stopPropagation();
         if (esTarea) menuTarea({ nombre: x.proyecto || '' }, x);
         else menuAviso(x);
       };
@@ -735,6 +775,7 @@ function pintarMural() {
   grupo('Pendientes', pend.slice(0, 20), true);
   grupo('Sin dueno', sinDueno.slice(0, 20), true);
   grupo('Avisos', avisos.slice(-10), false);
+  pintarBitacora();
 }
 
 function apiGetParams(params) {
@@ -1140,6 +1181,8 @@ function cerrarHoja() {
   $('hoja').classList.remove('on');
   $('formCaja').classList.add('oculto');
   $('formCaja').innerHTML = '';
+  var tc = $('tareaCaja');
+  if (tc) { tc.classList.add('oculto'); tc.innerHTML = ''; }
   $('hojaAcciones').classList.remove('oculto');
 }
 function hoja(titulo, acciones) {
@@ -1199,6 +1242,209 @@ function form(campos, alGuardar) {
   caja.appendChild(cancel);
 }
 
+
+/* ---------------- la tarea abierta ---------------- */
+function metaTarea(t) {
+  var m = [];
+  if (t.pide) m.push('la pide ' + t.pide);
+  m.push(t.toma ? 'la tiene ' + t.toma : 'sin tomar');
+  if (t.estatus) m.push(t.estatus);
+  var n = (t.discusion || []).length;
+  if (n) m.push(n === 1 ? '1 comentario' : n + ' comentarios');
+  return m.join(' · ');
+}
+
+function cajaTarea() {
+  var caja = $('tareaCaja');
+  if (!caja) {
+    caja = document.createElement('div');
+    caja.id = 'tareaCaja';
+    caja.className = 'oculto';
+    $('hojaCaja').insertBefore(caja, $('formCaja'));
+  }
+  $('hojaAcciones').classList.add('oculto');
+  $('formCaja').classList.add('oculto');
+  $('hoja').classList.add('on');
+  caja.classList.remove('oculto');
+  return caja;
+}
+
+function verTarea(t) {
+  var caja = cajaTarea();
+  $('hojaTitulo').textContent = 'Tarea';
+  var hecha = t.estatus === 'hecha';
+  var mia = mismo(t.toma, est.nombre);
+  var h = '<div class="tv-tit">' + esc(t.titulo) + '</div>';
+  h += '<div class="tv-meta">' + esc(metaTarea(t)) + '</div>';
+  if (t.objetivo) h += '<div class="tv-det">' + esc(t.objetivo) + '</div>';
+  if (t.enlace) h += '<a class="tv-link" href="' + esc(t.enlace) + '" target="_blank" rel="noopener">' + esc(t.enlace) + '</a>';
+  h += '<div class="tv-sub">La tarea</div>';
+  var d = t.discusion || [];
+  if (!d.length) h += '<div class="tv-vacio">Todavia nadie ha escrito aqui.</div>';
+  else {
+    h += '<div class="tv-hilo">';
+    d.forEach(function (m) {
+      h += '<div class="tv-c"><div class="tv-n">' + esc(m.name || '') + '</div><div class="tv-t">' + esc(m.text || '') + '</div></div>';
+    });
+    h += '</div>';
+  }
+  caja.innerHTML = h;
+
+  if (!hecha) {
+    var inp = document.createElement('textarea');
+    inp.id = 'tvTexto';
+    inp.rows = 2;
+    inp.placeholder = 'Comenta o pregunta aqui';
+    caja.appendChild(inp);
+    var env = document.createElement('button');
+    env.type = 'button';
+    env.className = 'tv-b';
+    env.textContent = 'Enviar';
+    env.onclick = function () {
+      var txt = (inp.value || '').trim();
+      if (!txt) return;
+      apiPost({ action: 'comment', id: t.id, name: est.nombre, text: txt }).then(function () {
+        aviso('Enviado');
+        recargarTarea(t.id);
+      });
+    };
+    caja.appendChild(env);
+    if (!mia) {
+      var bt = document.createElement('button');
+      bt.type = 'button';
+      bt.className = 'tv-b principal';
+      bt.textContent = 'Tomar';
+      bt.onclick = function () { tomarTarea(t, true); };
+      caja.appendChild(bt);
+    } else {
+      var bt2 = document.createElement('button');
+      bt2.type = 'button';
+      bt2.className = 'tv-b principal';
+      bt2.textContent = 'Terminar y anotarlo en la bitacora';
+      bt2.onclick = function () { terminarTarea(t); };
+      caja.appendChild(bt2);
+    }
+  }
+  var x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'tv-x';
+  x.textContent = 'Cerrar';
+  x.onclick = cerrarHoja;
+  caja.appendChild(x);
+}
+
+function tomarTarea(t, enLaHoja) {
+  apiPost({ action: 'task_take', id: t.id, name: est.nombre }).then(function () {
+    return apiPost({ action: 'comment', id: t.id, name: est.nombre, text: 'Yo lo hago' });
+  }).then(function () {
+    return apiPost({ action: 'send', id: nuevoId('m'), name: est.nombre, text: 'la tomo ' + (est.nombre || YO) + ': ' + (t.titulo || '') });
+  }).then(function () {
+    return refrescar();
+  }).then(function () {
+    aviso('Queda a tu nombre');
+    if (enLaHoja) recargarTarea(t.id);
+  });
+}
+
+function recargarTarea(id) {
+  refrescar().then(function () {
+    var t = (est.tareas || []).filter(function (x) { return String(x.id) === String(id); })[0];
+    if (t) verTarea(t); else cerrarHoja();
+  });
+}
+
+function terminarTarea(t) {
+  form([
+    { n: 'texto', l: 'Como te fue (esto se va a la bitacora)', tipo: 'area', ph: 'Que hiciste y como quedo' }
+  ], function (v) {
+    apiPost({ action: 'tarea_cerrar', id: t.id, name: est.nombre, texto: v.texto }).then(function () {
+      return refrescar();
+    }).then(function () {
+      var tt = (est.tareas || []).filter(function (x) { return String(x.id) === String(t.id); })[0];
+      if (tt && tt.estatus === 'hecha') { aviso('Terminada y anotada en la bitacora'); cerrarHoja(); }
+      else aviso('No se pudo cerrar');
+    });
+  });
+}
+
+function verBitacora(b) {
+  var caja = cajaTarea();
+  $('hojaTitulo').textContent = 'Bitacora';
+  var f = b.fecha ? fechaCorta(b.fecha) : '';
+  var h = '<div class="tv-meta">' + esc((b.toma ? b.toma + ' · ' : '') + f) + '</div>';
+  h += '<div class="tv-det">' + esc(b.decision || '') + '</div>';
+  caja.innerHTML = h;
+  var x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'tv-x';
+  x.textContent = 'Cerrar';
+  x.onclick = cerrarHoja;
+  caja.appendChild(x);
+}
+
+/* ---------------- panel: tareas abiertas y asignadas ---------------- */
+function pintarPanelTareas() {
+  var ab = $('abiertasPanel'), as = $('asignadasPanel');
+  if (!ab || !as) return;
+  var vivas = (est.tareas || []).filter(function (t) { return t.estatus !== 'hecha'; });
+  var abiertas = vivas.filter(function (t) { return !t.toma && !t.asignado; });
+  var mias = vivas.filter(function (t) { return mismo(t.toma, est.nombre); });
+  pintarListaPanel(ab, abiertas, true);
+  pintarListaPanel(as, mias, false);
+}
+
+function pintarListaPanel(cont, lista, conTomar) {
+  cont.innerHTML = '';
+  if (!lista.length) {
+    cont.innerHTML = '<div class="m-vacio">Nada.</div>';
+    return;
+  }
+  lista.slice(0, 12).forEach(function (t) {
+    var d = document.createElement('div');
+    d.className = 'm-tarea';
+    var sub = (t.proyecto || 'sin oficina') + (conTomar ? '' : (t.estatus ? ' · ' + t.estatus : ''));
+    d.innerHTML = '<div class="tt">' + esc(t.titulo) + '</div><div class="tm">' + esc(sub) + '</div>';
+    if (conTomar) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tomar';
+      b.textContent = 'Tomar';
+      b.onclick = function (ev) { ev.stopPropagation(); tomarTarea(t); };
+      d.appendChild(b);
+    }
+    d.onclick = function () { verTarea(t); };
+    cont.appendChild(d);
+  });
+}
+
+function pintarBitacora() {
+  var cont = $('muralCentro');
+  if (!cont) return;
+  var bits = (est.bitacora || []).slice(0, 12);
+  var h = document.createElement('div');
+  h.className = 'm-tit';
+  h.style.fontSize = '12px';
+  h.textContent = 'Bitacora (' + (est.bitacora || []).length + ')';
+  cont.appendChild(h);
+  if (!bits.length) {
+    var v = document.createElement('div');
+    v.className = 'vacio';
+    v.textContent = 'Nada.';
+    cont.appendChild(v);
+    return;
+  }
+  bits.forEach(function (b) {
+    var d = document.createElement('div');
+    d.className = 'm-bit';
+    var txt = String(b.decision || '');
+    if (txt.length > 180) txt = txt.slice(0, 180) + '...';
+    d.innerHTML = '<div class="t">' + esc(txt) + '</div>' +
+      '<div class="f">' + esc((b.toma ? b.toma + ' · ' : '') + (b.fecha ? fechaCorta(b.fecha) : '')) + '</div>';
+    d.onclick = function () { verBitacora(b); };
+    cont.appendChild(d);
+  });
+}
+
 /* ---------------- acciones: tareas ---------------- */
 function menuTarea(p, t) {
   hoja(t.titulo, [
@@ -1221,10 +1467,11 @@ function editarTarea(t) {
   form([
     { n: 'titulo', l: 'Titulo', v: t.titulo },
     { n: 'objetivo', l: 'Detalle', v: t.objetivo, tipo: 'area' },
+    { n: 'enlace', l: 'Enlace del capitulo o del archivo', v: t.enlace || '' },
     { n: 'cuenta', l: 'Seccion', v: t.cuenta || 'General' },
     { n: 'pide', l: 'La pide', v: t.pide || '' }
   ], function (v) {
-    guardarTarea(t, { titulo: v.titulo, objetivo: v.objetivo, cuenta: v.cuenta, pide: v.pide });
+    guardarTarea(t, { titulo: v.titulo, objetivo: v.objetivo, enlace: v.enlace, cuenta: v.cuenta, pide: v.pide });
   });
 }
 function renombrarTarea(t) {
@@ -1275,14 +1522,15 @@ function menuSeccion(p, s) {
 }
 function nuevaTarea(p, seccion) {
   form([
-    { n: 'titulo', l: 'Que hay que hacer' },
+    { n: 'titulo', l: 'Que hay que hacer', ph: 'novela de Myranda, capitulo 9. Revisar secuencia, ortografia y erratas' },
     { n: 'objetivo', l: 'Detalle', tipo: 'area' },
+    { n: 'enlace', l: 'Enlace del capitulo o del archivo (si lo hay)', ph: 'https://...' },
     { n: 'cuenta', l: 'Seccion (dejala vacia para que quede suelta)', v: seccion || '', ph: 'Origen, Acto 1, Capitulos...' },
     { n: 'pide', l: 'La pide', v: est.nombre || YO }
   ], function (v) {
     if (!v.titulo) return;
     apiPost({
-      action: 'task_new', titulo: v.titulo, objetivo: v.objetivo, pide: v.pide,
+      action: 'task_new', titulo: v.titulo, objetivo: v.objetivo, enlace: v.enlace, pide: v.pide,
       proyecto: p.nombre, cuenta: v.cuenta, estatus: 'pendiente'
     }).then(function () { refrescar(); aviso('Tarea agregada'); });
   });
@@ -1382,6 +1630,7 @@ function refrescar() {
     est.accesos = d.accesos || [];
     est.presencia = d.presencia || {};
     est.empleados = d.empleados || [];
+    est.bitacora = d.bitacora || [];
     est.copia = !!d.de_copia;
     if (est.oficina) {
       var viva = est.proyectos.filter(function (p) { return p.id === est.oficina.id; })[0];
