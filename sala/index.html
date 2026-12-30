@@ -14,7 +14,8 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%}
-#app{height:100dvh}
+:root{--kb:0px}
+#app{height:100dvh;height:calc(100dvh - var(--kb))}
 #hojaCaja{max-height:80dvh}
 body{background:var(--fondo);color:var(--negro);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
@@ -176,9 +177,9 @@ html[data-modo="oscuro"] .cuadro{background:#151515}
 #abajo .ico{width:22px;height:22px;display:block}
 
 /* hoja de acciones (tres puntos) */
-#hoja{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;z-index:60}
+#hoja{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;z-index:60;padding-bottom:var(--kb)}
 #hoja.on{display:flex}
-#hojaCaja{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:8px 0 14px;max-height:80vh;overflow-y:auto}
+#hojaCaja{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:8px 0 14px;max-height:calc(80vh - var(--kb));overflow-y:auto}
 #hojaCaja .titulo{padding:14px 20px 8px;color:var(--gris);font-size:13px;border-bottom:1px solid var(--linea);margin-bottom:6px}
 .acc{display:block;width:100%;text-align:left;padding:15px 20px;font-size:16px;border-bottom:1px solid var(--linea)}
 .acc:last-child{border-bottom:0}
@@ -378,7 +379,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v86';
+var VERSION = 'v87';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -566,6 +567,52 @@ function crearSalaRemota(nombre, clave) {
     var cb = 'cb' + Math.random().toString(36).slice(2);
     return jsonpGet(url + '&cb=' + cb, cb);
   });
+}
+
+/* ---------------- teclado ---------------- */
+function altoTeclado() {
+  var vv = window.visualViewport;
+  if (!vv) return 0;
+  var kb = Math.round(window.innerHeight - vv.height - (vv.offsetTop || 0));
+  return kb > 60 ? kb : 0;
+}
+
+function subirCampo(el) {
+  if (!el || !el.getBoundingClientRect) return;
+  var vv = window.visualViewport;
+  var alto = vv ? vv.height : window.innerHeight;
+  var r = el.getBoundingClientRect();
+  var margen = 14;
+  if (r.bottom > alto - margen) {
+    window.scrollBy(0, r.bottom - alto + margen);
+    var cont = el.closest ? el.closest('#hojaCaja') : null;
+    if (cont && cont.scrollHeight > cont.clientHeight) {
+      cont.scrollTop += (r.bottom - alto + margen);
+    }
+  }
+}
+
+function ajustarTeclado() {
+  var kb = altoTeclado();
+  document.documentElement.style.setProperty('--kb', kb + 'px');
+  var a = document.activeElement;
+  if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) {
+    setTimeout(function () { subirCampo(a); }, 60);
+  }
+}
+
+function engancharTeclado() {
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', ajustarTeclado);
+    window.visualViewport.addEventListener('scroll', ajustarTeclado);
+  }
+  window.addEventListener('resize', ajustarTeclado);
+  document.addEventListener('focusin', function (e) {
+    setTimeout(function () { ajustarTeclado(); subirCampo(e.target); }, 320);
+    setTimeout(function () { ajustarTeclado(); subirCampo(e.target); }, 620);
+  });
+  document.addEventListener('focusout', function () { setTimeout(ajustarTeclado, 120); });
+  ajustarTeclado();
 }
 
 /* ---------------- entrar ---------------- */
@@ -769,7 +816,7 @@ function pintarOficina() {
     var it = document.createElement('div');
     it.className = 'item';
     var libre = t.estatus !== 'hecha' && !t.toma && !t.asignado && !est.soloLectura;
-    it.innerHTML = '<div class="txt"><div class="tit">' + esc(t.titulo) + '</div>' +
+    it.innerHTML = '<div class="txt"><div class="tit">' + (t.requiereFreddy ? '❗ ' : '') + esc(t.titulo) + '</div>' +
       '<div class="meta">' + esc(metaTarea(t)) + '</div></div>' +
       (libre ? '<button class="tomar" type="button">Tomar</button>' : '') +
       '<button class="puntos" type="button">⋯</button>';
@@ -858,19 +905,19 @@ function pintarOficina() {
   var cuerpoS = document.createElement('div');
   cuerpoS.className = 'sec-cuerpo';
   cabS.onclick = function (ev) {
-    if (ev.target.classList.contains('puntos')) { menuSeccion(p, { nombre: 'General', items: sueltas }); return; }
+    if (ev.target.classList.contains('puntos')) { menuSeccion(p, { nombre: 'General', items: sueltas, descripcion: true }); return; }
     cuerpoS.classList.toggle('oculto');
   };
   if (p.objetivo) {
     var itO = document.createElement('div');
     itO.className = 'item';
-    itO.innerHTML = '<div class="txt"><div class="tit" style="font-size:14px;white-space:pre-wrap">' + esc(p.objetivo) + '</div><div class="meta">que es y para que sirve esta oficina</div></div>';
+    itO.innerHTML = '<div class="txt"><div class="tit" style="font-size:14px;white-space:pre-wrap">' + esc(p.objetivo) + '</div></div>';
     if (puedeEditar()) itO.querySelector('.txt').onclick = function () { editarOficina(p); };
     cuerpoS.appendChild(itO);
   }
   sueltas.forEach(function (t) { cuerpoS.appendChild(filaItem(t)); });
   if (!sueltas.length && !p.objetivo) {
-    cuerpoS.innerHTML = '<div class="vacio">Escribe aqui que es esta oficina y para que sirve. Toca los tres puntos.</div>';
+    cuerpoS.innerHTML = '<div class="vacio">Que es y para que sirve esta oficina</div>';
   }
   cajaS.appendChild(cabS);
   cajaS.appendChild(cuerpoS);
@@ -1527,11 +1574,19 @@ function misTareas(t) {
   return mismo(t.toma, est.nombre) || mismo(t.pide, est.nombre);
 }
 
+function vencida(t) {
+  if (!t.vence || t.estatus === 'hecha') return false;
+  var d = String(t.vence);
+  var hoy = new Date().toISOString().slice(0, 10);
+  return d.slice(0, 10) < hoy;
+}
+
 function metaTarea(t) {
   var m = [];
   if (t.pide) m.push('la pide ' + t.pide);
   m.push(t.toma ? 'la tiene ' + t.toma : 'sin tomar');
   if (t.estatus) m.push(t.estatus);
+  if (t.vence) m.push(vencida(t) ? 'atrasada (vence ' + fechaCorta(t.vence) + ')' : 'vence ' + fechaCorta(t.vence));
   var n = (t.discusion || []).length;
   if (n) m.push(n === 1 ? '1 comentario' : n + ' comentarios');
   return m.join(' · ');
@@ -1871,10 +1926,18 @@ function menuTarea(p, t) {
     { t: 'Cambiar nombre', f: function () { renombrarTarea(t); } },
     { t: 'Mover a otra oficina', f: function () { moverTarea(t); } },
     { t: 'Marcar como hecha', f: function () { guardarTarea(t, { estatus: t.estatus === 'hecha' ? 'pendiente' : 'hecha' }); } },
+    { t: (t.requiereFreddy ? 'Quitar el ❗ de decision' : 'Necesita decision de Freddy (❗)'), f: function () { marcarDecision(t); } },
     { t: 'Insertar imagen o enlace', f: function () { insertarImagen(t); } },
     { t: 'Agregar votacion', f: function () { votacionDe(t.titulo); } },
     { t: 'Borrar', rojo: true, f: function () { confirmarBorrado('la tarea "' + t.titulo + '"', function () { borrarTarea(t); }); } }
   ]);
+}
+
+function marcarDecision(t) {
+  apiPost({ action: 'freddy_req', id: t.id, on: !t.requiereFreddy }).then(function () {
+    return refrescar();
+  }).then(function () { aviso(t.requiereFreddy ? 'Ya no pide decision' : 'Marcada con ❗'); })
+    .catch(function () { aviso('No se pudo marcar'); });
 }
 
 function guardarTarea(t, campos) {
@@ -1886,11 +1949,12 @@ function editarTarea(t) {
   form([
     { n: 'titulo', l: 'Titulo', v: t.titulo },
     { n: 'objetivo', l: 'Detalle', v: t.objetivo, tipo: 'area' },
+    { n: 'vence', l: 'Fecha limite (opcional)', v: t.vence || '' },
     { n: 'enlace', l: 'Enlace del capitulo o del archivo', v: t.enlace || '' },
     { n: 'cuenta', l: 'Seccion', v: t.cuenta || 'General' },
     { n: 'pide', l: 'La pide', v: t.pide || '' }
   ], function (v) {
-    guardarTarea(t, { titulo: v.titulo, objetivo: v.objetivo, enlace: v.enlace, cuenta: v.cuenta, pide: v.pide });
+    guardarTarea(t, { titulo: v.titulo, objetivo: v.objetivo, vence: v.vence, enlace: v.enlace, cuenta: v.cuenta, pide: v.pide });
   });
 }
 function renombrarTarea(t) {
@@ -1931,7 +1995,9 @@ function votacionDe(titulo) {
 
 /* ---------------- acciones: secciones ---------------- */
 function menuSeccion(p, s) {
-  hoja('Caja: ' + s.nombre, [
+  var lista = [];
+  if (s.descripcion) lista.push({ t: 'Cambiar la descripcion', f: function () { editarOficina(p); } });
+  hoja('Caja: ' + s.nombre, lista.concat([
     { t: 'Agregar tarea aqui', f: function () { nuevaTarea(p, s.nombre); } },
     { t: 'Agregar enlace', f: function () { agregarEnlace(p, s); } },
     { t: 'Agregar archivo', f: function () { agregarArchivo(p, s); } },
@@ -1941,7 +2007,7 @@ function menuSeccion(p, s) {
     { t: 'Mover abajo', f: function () { moverCaja(p, s, 'abajo'); } },
     { t: 'Cambiar nombre de la caja', f: function () { renombrarSeccion(p, s); } },
     { t: 'Borrar caja', rojo: true, f: function () { borrarSeccion(p, s); } }
-  ]);
+  ]));
 }
 
 function moverCaja(p, s, dir) {
@@ -1997,12 +2063,13 @@ function nuevaTarea(p, seccion) {
   form([
     { n: 'titulo', l: 'Que hay que hacer', ph: 'novela de Myranda, capitulo 9. Revisar secuencia, ortografia y erratas' },
     { n: 'objetivo', l: 'Detalle', tipo: 'area' },
+    { n: 'vence', l: 'Fecha limite (opcional, 2026-12-31)', ph: '2026-12-31' },
     { n: 'cuenta', l: 'Seccion (dejala vacia para que quede suelta)', v: seccion || '', ph: 'Origen, Acto 1, Capitulos...' },
     { n: 'pide', l: 'La pide', v: est.nombre || YO }
   ], function (v) {
     if (!v.titulo) return;
     apiPost({
-      action: 'task_new', titulo: v.titulo, objetivo: v.objetivo, pide: v.pide,
+      action: 'task_new', titulo: v.titulo, objetivo: v.objetivo, vence: v.vence, pide: v.pide,
       proyecto: p.nombre, cuenta: v.cuenta, estatus: 'pendiente'
     }).then(function () { refrescar(); aviso('Tarea agregada'); });
   });
@@ -2140,9 +2207,14 @@ function renombrarOficina(p) {
     apiPost({ action: 'project_edit', id: p.id, nombre: v.nombre }).then(function () { refrescar(); });
   });
 }
+var EJEMPLO_OFICINA = 'que es y para que sirve esta oficina';
+function limpiarEjemplo(t) {
+  var x = String(t || '').trim();
+  return x.toLowerCase().replace(/\s+/g, ' ') === EJEMPLO_OFICINA ? '' : x;
+}
 function editarOficina(p) {
-  form([{ n: 'objetivo', l: 'Descripcion', v: p.objetivo, tipo: 'area' }], function (v) {
-    apiPost({ action: 'project_edit', id: p.id, objetivo: v.objetivo }).then(function () { refrescar(); });
+  form([{ n: 'objetivo', l: 'Descripcion', v: p.objetivo, tipo: 'area', ph: 'Que es y para que sirve esta oficina' }], function (v) {
+    apiPost({ action: 'project_edit', id: p.id, objetivo: limpiarEjemplo(v.objetivo) }).then(function () { refrescar(); });
   });
 }
 function insertarImagenOficina(p) {
@@ -2159,10 +2231,10 @@ function borrarOficina(p) {
 function nuevaOficina() {
   form([
     { n: 'nombre', l: 'Nombre de la oficina', ph: 'Novela de Myranda' },
-    { n: 'objetivo', l: 'Descripcion', tipo: 'area' }
+    { n: 'objetivo', l: 'Descripcion', tipo: 'area', ph: 'Que es y para que sirve esta oficina' }
   ], function (v) {
     if (!v.nombre) return;
-    apiPost({ action: 'project_new', nombre: v.nombre, objetivo: v.objetivo, estatus: 'activo' }).then(function () {
+    apiPost({ action: 'project_new', nombre: v.nombre, objetivo: limpiarEjemplo(v.objetivo), estatus: 'activo' }).then(function () {
       refrescar(); aviso('Oficina creada');
     });
   });
@@ -2318,6 +2390,7 @@ function iniciar() {
 
   var clave = localStorage.getItem('sala_clave') || '';
   if (clave) est.salaSel = clave;
+  engancharTeclado();
   est.usuario = localStorage.getItem('sala_usuario') || '';
   if ($('usuario') && est.usuario) $('usuario').value = est.usuario;
   if (clave) {
