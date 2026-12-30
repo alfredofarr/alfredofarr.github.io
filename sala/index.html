@@ -362,7 +362,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v80';
+var VERSION = 'v81';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -2121,7 +2121,7 @@ function iniciar() {
   $('tabSala').onclick = function () { irA('sala'); };
   $('tabOficinas').onclick = function () { irA('oficinas'); pintarOficinas(); };
   var tm = $('tabMural');
-  if (tm) tm.onclick = function () { irA('mural'); };
+  if (tm) tm.onclick = function () { irA('mural'); pintarMural(); };
   var tc = $('tabConfig');
   if (tc) tc.onclick = function () { irA('config'); pintarConfig(); };
 
