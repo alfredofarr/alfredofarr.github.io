@@ -328,7 +328,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v73';
+var VERSION = 'v74';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -641,7 +641,10 @@ function pintarOficina() {
     if (sec) sec.items.push(t); else sueltas.push(t);
   });
   (est.notas || []).forEach(function (nt) {
-    if (mismo(nt.proyecto, p.nombre) && nt.cuenta) agregarSeccion(nt.cuenta);
+    if (mismo(nt.proyecto, p.nombre) && nt.cuenta) {
+      var sc0 = agregarSeccion(nt.cuenta);
+      if (sc0) sc0.notas = (sc0.notas || []).concat([nt]);
+    }
   });
   (est.secciones || []).forEach(function (sc) {
     if (mismo(sc.proyecto, p.nombre) && sc.nombre) agregarSeccion(sc.nombre);
@@ -697,10 +700,16 @@ function pintarOficina() {
       if (ev.target.classList.contains('puntos')) { menuSeccion(p, s); return; }
       cuerpo.classList.toggle('oculto');
     };
-    if (!s.items.length) {
+    if (!s.items.length && !(s.notas || []).length) {
       cuerpo.innerHTML = '<div class="vacio">Sin nada aqui todavia.</div>';
     } else {
       s.items.forEach(function (t) { cuerpo.appendChild(filaItem(t)); });
+      (s.notas || []).forEach(function (nt) {
+        var itN = document.createElement('div');
+        itN.className = 'item';
+        itN.innerHTML = '<div class="txt"><div class="tit" style="font-size:14px;white-space:pre-wrap">' + esc(nt.texto || '') + '</div></div>';
+        cuerpo.appendChild(itN);
+      });
     }
     caja.appendChild(cab);
     caja.appendChild(cuerpo);
@@ -1588,7 +1597,7 @@ function agregarAOficina(p) {
   hoja('Agregar a ' + (p.nombre || 'la oficina'), [
     { t: 'Tarea', f: function () { nuevaTarea(p, ''); } },
     { t: 'Nota', f: function () { nuevaNota(p); } },
-    { t: 'Subcategoria', f: function () { agregarSeccion(p); } }
+    { t: 'Caja', f: function () { agregarSeccion(p); } }
   ]);
 }
 
@@ -1677,7 +1686,7 @@ function menuSeccion(p, s) {
     { t: 'Cambiar nombre de la seccion', f: function () { renombrarSeccion(p, s); } },
     { t: 'Insertar imagen o enlace', f: function () { insertarImagenSeccion(p, s); } },
     { t: 'Agregar votacion', f: function () { votacionDe(p.nombre + ' · ' + s.nombre); } },
-    { t: 'Borrar seccion', rojo: true, f: function () { borrarSeccion(p, s); } }
+    { t: 'Borrar caja', rojo: true, f: function () { borrarSeccion(p, s); } }
   ]);
 }
 function nuevaTarea(p, seccion) {
@@ -1730,7 +1739,7 @@ function menuOficina() {
   if (!p) return;
   hoja(p.nombre, [
     { t: 'Agregar tarea', f: function () { nuevaTarea(p, ''); } },
-    { t: 'Agregar subcategoria', f: function () { agregarSeccion(p); } },
+    { t: 'Agregar caja', f: function () { agregarSeccion(p); } },
     { t: 'Cambiar nombre', f: function () { renombrarOficina(p); } },
     { t: 'Cambiar descripcion', f: function () { editarOficina(p); } },
     { t: 'Insertar imagen o enlace', f: function () { insertarImagenOficina(p); } },
@@ -1739,11 +1748,15 @@ function menuOficina() {
   ]);
 }
 function agregarSeccion(p) {
-  form([{ n: 'nombre', l: 'Nombre de la subcategoria' }], function (v) {
+  form([{ n: 'nombre', l: 'Nombre de la caja' }], function (v) {
     if (!v.nombre) return;
-    apiPost({ action: 'nota_set', proyecto: p.nombre, cuenta: v.nombre, texto: '' }).then(function () {
-      refrescar(); aviso('Subcategoria creada');
-    });
+    apiPost({ action: 'seccion_set', proyecto: p.nombre, nombre: v.nombre, on: true }).then(function () {
+      return refrescar();
+    }).then(function () {
+      var hay = (est.secciones || []).filter(function (x) { return mismo(x.proyecto, p.nombre) && mismo(x.nombre, v.nombre); }).length > 0;
+      aviso(hay ? 'Caja creada: ' + v.nombre : 'No se pudo crear la caja');
+      pintarOficina();
+    }).catch(function () { aviso('No se pudo crear la caja'); });
   });
 }
 function renombrarOficina(p) {
