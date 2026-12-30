@@ -327,7 +327,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v70';
+var VERSION = 'v71';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -452,7 +452,14 @@ function pintarSalas() {
   if (!cont) return;
   var l = salasGuardadas();
   cont.innerHTML = '';
-  if (!l.length) return;
+  if (!l.length) {
+    var b0 = document.createElement('button');
+    b0.type = 'button';
+    b0.className = 'sala-op act';
+    b0.innerHTML = '<span>Sala FARR</span><small>elegida</small>';
+    cont.appendChild(b0);
+    return;
+  }
   var sel = String(est.salaSel || '');
   var hay = l.filter(function (s) { return String(s.clave) === sel; }).length > 0;
   if (!hay) { sel = String(l[0].clave); est.salaSel = sel; }
@@ -471,7 +478,9 @@ function pintarSalas() {
   });
 }
 function mostrarErrorEntrada(e) {
-  $('errorClave').textContent = (e && e.message === 'clave')
+  $('errorClave').textContent = (e && e.message === 'vencido')
+    ? 'Tu acceso a la sala vencio. Pide uno nuevo.'
+    : (e && e.message === 'clave')
     ? 'Esa llave no es valida.'
     : (e && e.message === 'usuario')
       ? 'El usuario no coincide con esa contrasena.'
@@ -492,6 +501,7 @@ function entrar(clave, usuario) {
   return apiGet().then(function (d) {
     if (!d || !d.ok) {
       if (d && d.error === 'clave') { localStorage.removeItem('sala_clave'); throw new Error('clave'); }
+      if (d && d.error === 'vencido') { localStorage.removeItem('sala_clave'); throw new Error('vencido'); }
       if (d && d.error === 'usuario') { throw new Error('usuario'); }
       throw new Error('otro');
     }
