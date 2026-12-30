@@ -384,7 +384,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v89';
+var VERSION = 'v90';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -606,6 +606,13 @@ function ajustarTeclado() {
   }
 }
 
+function crecerCampo(t) {
+  if (!t) return;
+  t.style.height = 'auto';
+  var h = Math.min(120, Math.max(44, t.scrollHeight));
+  t.style.height = h + 'px';
+}
+
 function engancharTeclado() {
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', ajustarTeclado);
@@ -617,6 +624,12 @@ function engancharTeclado() {
     setTimeout(function () { ajustarTeclado(); subirCampo(e.target); }, 620);
   });
   document.addEventListener('focusout', function () { setTimeout(ajustarTeclado, 120); });
+  ['texto', 'ofiTexto'].forEach(function (id) {
+    var t = $(id);
+    if (!t) return;
+    t.addEventListener('input', function () { crecerCampo(t); });
+    t.addEventListener('focus', function () { crecerCampo(t); });
+  });
   ajustarTeclado();
 }
 
