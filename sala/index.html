@@ -378,7 +378,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v84';
+var VERSION = 'v85';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -986,7 +986,7 @@ function pintarMural() {
   cont.appendChild(cuadros);
 
   var entradas = [
-    { k: 'pendientes', t: 'Tareas asignadas', n: pend.filter(function (t) { return mismo(t.toma, est.nombre); }).length },
+    { k: 'pendientes', t: 'Tareas asignadas', n: pend.filter(function (t) { return misTareas(t); }).length },
     { k: 'sinasignar', t: 'Tareas sin asignar', n: sinDueno.length },
     { k: 'avisos', t: 'Avisos', n: avisos.length },
     { k: 'bitacora', t: 'Bitacora', n: (est.bitacora || []).length }
@@ -1523,6 +1523,10 @@ function pintarChatOficina(p) {
 }
 
 /* ---------------- la tarea abierta ---------------- */
+function misTareas(t) {
+  return mismo(t.toma, est.nombre) || mismo(t.pide, est.nombre);
+}
+
 function metaTarea(t) {
   var m = [];
   if (t.pide) m.push('la pide ' + t.pide);
@@ -1731,7 +1735,7 @@ function pintarPanelTareas() {
   if (!ab || !as) return;
   var vivas = (est.tareas || []).filter(function (t) { return t.estatus !== 'hecha'; });
   var abiertas = vivas.filter(function (t) { return !t.toma && !t.asignado; });
-  var mias = vivas.filter(function (t) { return mismo(t.toma, est.nombre); });
+  var mias = vivas.filter(function (t) { return misTareas(t); });
   pintarListaPanel(ab, abiertas, true);
   pintarListaPanel(as, mias, false);
 }
@@ -1777,7 +1781,7 @@ function abrirListaMural(k) {
   var caja = document.createElement('div');
   caja.className = 'sec';
   if (k === 'pendientes') {
-    var mias2 = pend.filter(function (t) { return mismo(t.toma, est.nombre); });
+    var mias2 = pend.filter(function (t) { return misTareas(t); });
     if (!mias2.length) caja.innerHTML = '<div class="vacio">No tienes tareas asignadas.</div>';
     mias2.forEach(function (t) { caja.appendChild(filaTarea(t)); });
   } else if (k === 'sinasignar') {
