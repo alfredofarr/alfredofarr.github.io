@@ -27,11 +27,12 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;margin:0}
 .sala-op{display:flex;align-items:center;justify-content:space-between;width:100%;padding:16px 16px;border:1px solid var(--linea);border-radius:14px;margin-bottom:10px;text-align:left;font-size:16px}
 .sala-op:active{background:var(--suave)}
 .sala-op small{color:var(--gris);font-size:12px}
-#clave{width:100%;padding:14px 16px;border:1px solid var(--linea);border-radius:14px;margin-bottom:10px;background:#fff}
+#usuario,#clave{width:100%;padding:14px 16px;border:1px solid var(--linea);border-radius:14px;margin-bottom:10px;background:#fff}
 #btnEntrar,#btnCrearSala{width:100%;padding:14px 16px;border-radius:14px;background:var(--negro);color:#fff;font-weight:600}
 #btnNuevaSala{width:100%;padding:14px 16px;border-radius:14px;border:1px dashed var(--linea);color:var(--gris);margin-top:14px}
 #nuevaSalaCaja{margin-top:12px}
 #nuevaSalaNombre{width:100%;padding:14px 16px;border:1px solid var(--linea);border-radius:14px;margin-bottom:10px}
+#nuevaSalaClave{width:100%;padding:14px 16px;border:1px solid var(--linea);border-radius:14px;margin-bottom:10px}
 #errorClave{color:#b91c1c;font-size:14px;min-height:20px;margin:10px 0 0}
 .raya{height:1px;background:var(--linea);margin:22px 0}
 
@@ -116,6 +117,24 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;margin:0}
 .acc{display:block;width:100%;text-align:left;padding:15px 20px;font-size:16px;border-bottom:1px solid var(--linea)}
 .acc:last-child{border-bottom:0}
 .acc.rojo{color:#b91c1c}
+.aviso-clave{padding:12px 20px 4px;font-size:14px;line-height:1.4;color:var(--gris)}
+#claveCreada,#agenteCreado{background:var(--suave);border-radius:14px;padding:14px 16px;margin:10px 0}
+#claveCreada .k,#agenteCreado .k{font-size:20px;font-weight:600;letter-spacing:.02em;word-break:break-all;margin:4px 0 8px}
+#claveCreada .n,#agenteCreado .n{font-size:13px;color:var(--gris)}
+#btnEntrarCreada{width:100%;padding:14px 16px;border-radius:14px;background:var(--negro);color:#fff;font-weight:600;margin-top:8px}
+#invCaja{padding:4px 20px 0}
+#invCaja label{display:block;font-size:12px;color:var(--gris);margin:14px 0 4px}
+#invCaja input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--linea);border-radius:12px;background:#fff;color:inherit}
+#invSalas{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+#formCaja #invSalas label{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;font-size:15px;color:inherit;margin:0;padding:12px 2px;border-bottom:1px solid var(--linea)}
+#formCaja #invSalas input[type=checkbox]{width:22px;height:22px;flex:0 0 22px;accent-color:#111;margin:0}
+#invOk{width:100%;margin-top:18px;padding:14px;border-radius:12px;background:var(--negro);color:#fff;font-weight:600}
+#invCancelar{width:100%;margin-top:8px;padding:12px;color:var(--gris)}
+#invRes{padding:4px 20px 8px}
+#invRes .k{font-size:20px;font-weight:600;word-break:break-all;margin:6px 0 10px}
+#invRes .previa{white-space:pre-wrap;background:var(--suave);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--gris);margin-top:10px}
+#invRes button{width:100%;margin-top:10px;padding:13px;border-radius:12px;border:1px solid var(--linea)}
+#invRes button.principal{background:var(--negro);color:#fff;border:0;font-weight:600}
 .acc:active{background:var(--suave)}
 
 /* formularios en hoja */
@@ -143,11 +162,17 @@ html[data-modo="oscuro"] #comp,
 html[data-modo="oscuro"] #abajo,
 html[data-modo="oscuro"] #hojaCaja{background:#151515}
 html[data-modo="oscuro"] #clave,
+html[data-modo="oscuro"] #usuario,
+html[data-modo="oscuro"] #invCaja input[type=text],
+html[data-modo="oscuro"] #nuevaSalaClave,
 html[data-modo="oscuro"] #nuevaSalaNombre,
 html[data-modo="oscuro"] #texto,
 html[data-modo="oscuro"] #formCaja input,
 html[data-modo="oscuro"] #formCaja textarea,
 html[data-modo="oscuro"] #formCaja select{background:#1a1a1a;color:#f2f2f2}
+html[data-modo="oscuro"] #invOk,
+html[data-modo="oscuro"] #invRes button.principal,
+html[data-modo="oscuro"] #btnEntrarCreada,
 html[data-modo="oscuro"] #btnEntrar,
 html[data-modo="oscuro"] #btnCrearSala,
 html[data-modo="oscuro"] #btnEnviar,
@@ -171,14 +196,21 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
   <p class="sub" id="entradaSub">Elige tu sala.</p>
   <div id="listaSalas"></div>
   <div class="raya"></div>
+  <input id="usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="usuario (si te lo dieron)">
   <input id="clave" type="password" autocomplete="current-password" placeholder="o escribe otra llave">
   <button id="btnEntrar">Entrar</button>
   <button id="btnNuevaSala">+ Crear sala nueva</button>
   <div id="nuevaSalaCaja" class="oculto">
     <input id="nuevaSalaNombre" placeholder="Nombre de la sala">
+    <input id="nuevaSalaClave" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Contraseña (si la dejas vacía se crea una)">
     <button id="btnCrearSala">Crear sala</button>
   </div>
   <p id="errorClave"></p>
+  <div id="claveCreada" class="oculto">
+    <div class="n">Guarda esta contraseña. Si la olvidas no se puede recuperar.</div>
+    <div class="k" id="claveCreadaTexto"></div>
+    <button id="btnEntrarCreada">Entrar a la sala</button>
+  </div>
 </div>
 
 <!-- ============ APP ============ -->
@@ -261,7 +293,8 @@ var YO = 'Freddy';
 
 var est = {
   clave: '', nombre: '', maestro: false,
-  mensajes: [], tareas: [], proyectos: [], notas: [], presencia: {}, personas: [], accesos: [],
+  mensajes: [], tareas: [], proyectos: [], notas: [], presencia: {}, personas: [], accesos: [], empleados: [],
+  usuario: '',
   oficina: null, vista: 'sala', copia: false
 };
 
@@ -323,7 +356,7 @@ function leerCopia() {
 }
 
 function apiGet() {
-  var url = SALA_URL + '?k=' + encodeURIComponent(est.clave) + '&t=' + Date.now();
+  var url = SALA_URL + '?k=' + encodeURIComponent(est.clave) + (est.usuario ? '&u=' + encodeURIComponent(est.usuario) : '') + '&t=' + Date.now();
   return fetch(url, { cache: 'no-store' }).then(function (r) {
     if (!r.ok) throw new Error('http ' + r.status);
     return r.json();
@@ -392,10 +425,12 @@ function pintarSalas() {
 function mostrarErrorEntrada(e) {
   $('errorClave').textContent = (e && e.message === 'clave')
     ? 'Esa llave no es valida.'
-    : 'Sin conexion con la sala. Intenta otra vez.';
+    : (e && e.message === 'usuario')
+      ? 'El usuario no coincide con esa contrasena.'
+      : 'Sin conexion con la sala. Intenta otra vez.';
 }
-function crearSalaRemota(nombre) {
-  var url = SALA_URL + '?action=crearsala&name=' + encodeURIComponent(nombre) + '&t=' + Date.now();
+function crearSalaRemota(nombre, clave) {
+  var url = SALA_URL + '?action=crearsala&name=' + encodeURIComponent(nombre) + '&value=' + encodeURIComponent(clave || '') + '&t=' + Date.now();
   return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () {
     var cb = 'cb' + Math.random().toString(36).slice(2);
     return jsonpGet(url + '&cb=' + cb, cb);
@@ -403,14 +438,17 @@ function crearSalaRemota(nombre) {
 }
 
 /* ---------------- entrar ---------------- */
-function entrar(clave) {
+function entrar(clave, usuario) {
   est.clave = clave;
+  est.usuario = String(usuario || '');
   return apiGet().then(function (d) {
     if (!d || !d.ok) {
       if (d && d.error === 'clave') { localStorage.removeItem('sala_clave'); throw new Error('clave'); }
+      if (d && d.error === 'usuario') { throw new Error('usuario'); }
       throw new Error('otro');
     }
     localStorage.setItem('sala_clave', clave);
+    if (est.usuario) localStorage.setItem('sala_usuario', est.usuario); else localStorage.removeItem('sala_usuario');
     est.mensajes = d.messages || [];
     est.tareas = d.tareas || [];
     est.proyectos = d.proyectos || [];
@@ -682,6 +720,233 @@ function pintarMural() {
   grupo('Avisos', avisos.slice(-10), false);
 }
 
+function apiGetParams(params) {
+  var url = SALA_URL + '?k=' + encodeURIComponent(est.clave) + (est.usuario ? '&u=' + encodeURIComponent(est.usuario) : '') + '&t=' + Date.now();
+  Object.keys(params).forEach(function (kk) { url += '&' + kk + '=' + encodeURIComponent(params[kk]); });
+  return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () {
+    var cb = 'cb' + Math.random().toString(36).slice(2);
+    return jsonpGet(url + '&cb=' + cb, cb);
+  });
+}
+
+function claveParaEmpleado(nombre) {
+  var base = String(nombre || 'empleado').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 10) || 'empleado';
+  return base + '-' + String(Math.floor(1000 + Math.random() * 9000));
+}
+
+function salasParaInvitar() {
+  var l = salasGuardadas().slice();
+  var hay = l.filter(function (x) { return String(x.clave) === String(est.clave); }).length > 0;
+  if (!hay) l.unshift({ id: '', nombre: $('tituloSala') ? $('tituloSala').textContent : 'Esta sala', clave: est.clave });
+  return l;
+}
+
+function invitarEmpleado() {
+  cerrarHoja();
+  $('hojaTitulo').textContent = 'Invitar empleado';
+  $('hoja').classList.add('on');
+  var caja = $('formCaja');
+  $('hojaAcciones').classList.add('oculto');
+  caja.classList.remove('oculto');
+  caja.innerHTML = '';
+
+  var cont = document.createElement('div');
+  cont.id = 'invCaja';
+  cont.innerHTML = '<label>Correo del empleado</label><input id="invCorreo" type="text" autocomplete="off" placeholder="correo@ejemplo.com">' +
+    '<label>Nombre que le asignas</label><input id="invNombre" type="text" autocomplete="off" placeholder="Nombre">' +
+    '<label>A que salas va a tener acceso</label><div id="invSalas"></div>';
+  caja.appendChild(cont);
+
+  var salas = salasParaInvitar();
+  var cajaSalas = cont.querySelector('#invSalas');
+  salas.forEach(function (sa, i) {
+    var lab = document.createElement('label');
+    var chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.value = String(sa.clave);
+    chk.checked = String(sa.clave) === String(est.clave);
+    chk.setAttribute('data-nombre', sa.nombre || 'Sala');
+    lab.appendChild(chk);
+    lab.appendChild(document.createTextNode(sa.nombre || 'Sala'));
+    cajaSalas.appendChild(lab);
+  });
+
+  var ok = document.createElement('button');
+  ok.type = 'button'; ok.id = 'invOk'; ok.textContent = 'Crear invitacion';
+  var cancel = document.createElement('button');
+  cancel.type = 'button'; cancel.id = 'invCancelar'; cancel.textContent = 'Cancelar';
+  cancel.onclick = cerrarHoja;
+  caja.appendChild(ok);
+  caja.appendChild(cancel);
+
+  ok.onclick = function () {
+    var correo = (cont.querySelector('#invCorreo').value || '').trim();
+    var nombre = (cont.querySelector('#invNombre').value || '').trim();
+    var marcadas = [].slice.call(cajaSalas.querySelectorAll('input[type=checkbox]')).filter(function (c) { return c.checked; });
+    if (!nombre) { aviso('Ponle nombre al empleado'); return; }
+    if (correo.indexOf('@') < 1) { aviso('Escribe el correo del empleado'); return; }
+    if (!marcadas.length) { aviso('Elige al menos una sala'); return; }
+    var clave = claveParaEmpleado(nombre);
+    var nombresSalas = marcadas.map(function (c) { return c.getAttribute('data-nombre'); });
+    var texto = 'Hola ' + nombre + ':\n\nTe doy acceso a la sala FARR.\n\nEntra aqui: https://alfredofarr.github.io/sala/\nUsuario: ' + nombre + '\nContrasena: ' + clave + '\n\nSalas a las que entras: ' + nombresSalas.join(', ') + '\n\nGuardala. Si la pierdes, hay que generar otra.';
+    aviso('Creando el empleado...');
+    var otras = marcadas.filter(function (c) { return String(c.value) !== String(est.clave); });
+    otras.forEach(function (c) {
+      apiPostEn(c.value, { action: 'persona_set', nombre: nombre, correo: correo, llave: clave });
+    });
+    apiGetParams({ action: 'empleado_invitar', name: nombre, correo: correo, salas: nombresSalas.join(', '), value: clave, text: texto }).then(function (d) {
+      if (!d || !d.ok) {
+        aviso(d && d.error === 'correo' ? 'Revisa el correo' : 'No se pudo crear el empleado');
+        return;
+      }
+      setTimeout(function () {
+        refrescar().then(function () {
+          var per = (est.personas || []).filter(function (x) { return String(x && x.nombre) === nombre; })[0];
+          irA('config');
+          pintarConfig();
+          mostrarInvitacion(nombre, correo, clave, nombresSalas, 1, 0, (per && per.prompt) || '', d.enviado, texto);
+        });
+      }, 900);
+    }).catch(function () { aviso('Sin conexion con la sala'); });
+  };
+}
+
+function mostrarInvitacion(nombre, correo, clave, nombresSalas, hechas, fallidas, prompt, enviado, textoBase) {
+  var caja = $('formCaja');
+  caja.innerHTML = '';
+  var res = document.createElement('div');
+  res.id = 'invRes';
+  var texto = textoBase || ('Hola ' + nombre + ': contrasena: ' + clave);
+  res.innerHTML = '<label>Empleado</label><div class="k">' + esc(nombre) + '</div>' +
+    '<label>Contrasena</label><div class="k">' + esc(clave) + '</div>' +
+    '<div style="font-size:13px;color:var(--gris)">Salas: ' + esc(nombresSalas.join(', ')) +
+    (fallidas ? ' (' + fallidas + ' no se pudo)' : '') + '</div>' +
+    '<div class="previa">' + esc(texto) + '</div>' +
+    '<div style="font-size:13px;margin-top:8px;color:' + (enviado ? '#15803d' : '#b91c1c') + '">' +
+    (enviado ? 'Correo enviado a ' + esc(correo) : 'No se pudo mandar el correo. Mandalo tu.') + '</div>';
+  var copiar = document.createElement('button');
+  copiar.type = 'button'; copiar.textContent = 'Copiar la contrasena';
+  copiar.onclick = function () {
+    try { navigator.clipboard.writeText(clave); aviso('Contrasena copiada'); } catch (e) { aviso('No se pudo copiar'); }
+  };
+  var mandar = document.createElement('button');
+  mandar.type = 'button'; mandar.textContent = 'Abrirlo en mi correo';
+  mandar.onclick = function () {
+    var url = 'mailto:' + encodeURIComponent(correo) + '?subject=' + encodeURIComponent('Acceso a la sala FARR') + '&body=' + encodeURIComponent(texto);
+    window.location.href = url;
+  };
+  res.appendChild(copiar);
+  res.appendChild(mandar);
+  if (prompt) {
+    var tit = document.createElement('label');
+    tit.textContent = 'Mensaje para el agente del empleado';
+    tit.style.marginTop = '16px';
+    res.appendChild(tit);
+    var pre = document.createElement('textarea');
+    pre.className = 'previa';
+    pre.id = 'invPrompt';
+    pre.value = prompt;
+    pre.style.width = '100%';
+    pre.style.minHeight = '160px';
+    pre.style.font = 'inherit';
+    res.appendChild(pre);
+    var guardarP = document.createElement('button');
+    guardarP.type = 'button'; guardarP.textContent = 'Guardar el mensaje del agente';
+    guardarP.onclick = function () {
+      apiPost({ action: 'persona_set', nombre: nombre, prompt: pre.value }).then(function () {
+        aviso('Mensaje guardado');
+      }).catch(function () { aviso('No se pudo guardar'); });
+    };
+    var copiarP = document.createElement('button');
+    copiarP.type = 'button'; copiarP.className = 'principal'; copiarP.textContent = 'Copiar el mensaje para su agente';
+    copiarP.onclick = function () {
+      try { navigator.clipboard.writeText(pre.value); aviso('Mensaje copiado'); } catch (e) { aviso('No se pudo copiar'); }
+    };
+    res.appendChild(copiarP);
+    res.appendChild(guardarP);
+  }
+  var listo = document.createElement('button');
+  listo.type = 'button'; listo.textContent = 'Listo';
+  listo.onclick = function () { cerrarHoja(); refrescar(); };
+  res.appendChild(listo);
+  caja.appendChild(res);
+}
+
+function apiPostEn(clave, payload) {
+  payload.k = clave;
+  return fetch(SALA_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+}
+
+function agregarAgente() {
+  form([{ n: 'nombre', l: 'Nombre del agente', ph: 'por ejemplo Muse' }], function (v) {
+    var n = String(v.nombre || '').trim();
+    if (!n) { aviso('Ponle nombre al agente'); return; }
+    apiPost({ action: 'persona_set', nombre: n }).then(function () {
+      return new Promise(function (ok) { setTimeout(ok, 1200); });
+    }).then(function () {
+      return refrescar();
+    }).then(function () {
+      var per = (est.personas || []).filter(function (x) { return String(x && x.nombre) === n; })[0];
+      est.agenteNuevo = { nombre: n, llave: String((per && per.llave) || '') };
+      irA('config');
+      pintarConfig();
+      aviso(per ? 'Agente agregado' : 'No se pudo agregar el agente');
+    }).catch(function () { aviso('Sin conexion con la sala'); });
+  });
+}
+
+function apiGetAccion(accion, valor) {
+  var url = SALA_URL + '?k=' + encodeURIComponent(est.clave) + '&action=' + encodeURIComponent(accion) + '&value=' + encodeURIComponent(valor || '') + '&t=' + Date.now();
+  return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () {
+    var cb = 'cb' + Math.random().toString(36).slice(2);
+    return jsonpGet(url + '&cb=' + cb, cb);
+  });
+}
+
+function mensajeClave(e) {
+  if (e === 'clave-corta') return 'La contraseña necesita 6 caracteres o más.';
+  if (e === 'clave-usada') return 'Esa contraseña ya está en uso.';
+  if (e === 'clave-espacios') return 'La contraseña no puede tener espacios.';
+  return 'No se pudo cambiar la contraseña.';
+}
+
+function aplicarClave(nueva) {
+  var k = String(nueva || '').trim();
+  cerrarHoja();
+  if (k.length < 6) { aviso('La contraseña necesita 6 caracteres o más'); return; }
+  apiGetAccion('cambioclave', k).then(function (d) {
+    if (!d || !d.ok) { aviso(mensajeClave(d && d.error)); return; }
+    try { localStorage.setItem('sala_clave', k); } catch (e) {}
+    var lista = salasGuardadas().map(function (x) {
+      return String(x.clave) === String(est.clave) ? { id: x.id, nombre: x.nombre, clave: k } : x;
+    });
+    guardarSalasLista(lista);
+    est.clave = k;
+    aviso('Contraseña cambiada');
+  }).catch(function () { aviso('Sin conexión con la sala'); });
+}
+
+function pedirClaveNueva() {
+  form([{ n: 'clave', l: 'Contraseña nueva', ph: 'mínimo 6 caracteres' }], function (v) {
+    var k = String(v.clave || '').trim();
+    if (k.length < 6) { aviso('La contraseña necesita 6 caracteres o más'); return; }
+    hoja('Cambiar la contraseña', [
+      { t: 'Sí, cambiar la contraseña', f: function () { aplicarClave(k); } },
+      { t: 'Cancelar', f: cerrarHoja }
+    ]);
+    var cont = $('hojaAcciones');
+    var av = document.createElement('div');
+    av.className = 'aviso-clave';
+    av.textContent = 'Los demás aparatos van a pedir la nueva contraseña la próxima vez. Si la olvidas, no se puede recuperar y te quedas fuera de la sala.';
+    cont.insertBefore(av, cont.firstChild);
+  });
+}
+
 function modoActual() {
   try { return localStorage.getItem('sala_modo') === 'oscuro' ? 'oscuro' : 'claro'; } catch (e) { return 'claro'; }
 }
@@ -718,33 +983,67 @@ function pintarConfig() {
   });
   cont.appendChild(mm);
 
-  var h1 = document.createElement('div');
-  h1.className = 'm-tit';
-  h1.style.marginTop = '22px';
-  h1.textContent = 'Con acceso';
-  cont.appendChild(h1);
-  var gente = [];
-  (est.personas || []).forEach(function (p) { gente.push(String(p.nombre || p || '')); });
-  (est.accesos || []).forEach(function (a) { if (a && a.nombre) gente.push(String(a.nombre)); });
+  var ha = document.createElement('div');
+  ha.className = 'm-tit';
+  ha.style.marginTop = '22px';
+  ha.textContent = 'Agentes';
+  cont.appendChild(ha);
+  var gente = (est.personas || []).slice();
   if (!gente.length) {
-    var v = document.createElement('div');
-    v.className = 'vacio';
-    v.textContent = 'Todavia no hay nadie mas con acceso.';
-    cont.appendChild(v);
+    var vg = document.createElement('div');
+    vg.className = 'vacio';
+    vg.textContent = 'Todavia no hay agentes en la sala.';
+    cont.appendChild(vg);
   } else {
-    var caja = document.createElement('div');
-    caja.className = 'sec';
-    gente.forEach(function (n) {
+    var cajaG = document.createElement('div');
+    cajaG.className = 'sec';
+    gente.forEach(function (p) {
+      var nom = String((p && p.nombre) || p || '');
+      if (!nom) return;
+      var pre = est.presencia && est.presencia[nom];
+      var on = !!(pre && pre.on);
       var it = document.createElement('div');
       it.className = 'item';
-      it.innerHTML = '<div class="txt"><div class="tit">' + esc(n) + '</div></div><button class="puntos" type="button">\u22ef</button>';
-      it.querySelector('.puntos').onclick = function () {
-        hoja(n, [{ t: 'Quitar acceso (pendiente)', f: function () { cerrarHoja(); aviso('Eso necesita backend, no esta hecho'); } }]);
-      };
-      caja.appendChild(it);
+      it.innerHTML = '<div class="txt"><div class="tit">' + esc(nom) + '</div><div class="meta">' + (on ? 'conectado' : 'desconectado') + '</div></div>';
+      cajaG.appendChild(it);
     });
-    cont.appendChild(caja);
+    cont.appendChild(cajaG);
   }
+  fila('Agregar agente', 'con su propia llave', agregarAgente);
+  var he = document.createElement('div');
+  he.className = 'm-tit';
+  he.style.marginTop = '22px';
+  he.textContent = 'Empleados';
+  cont.appendChild(he);
+  var emps = (est.empleados || []).slice();
+  if (!emps.length) {
+    var ve = document.createElement('div');
+    ve.className = 'vacio';
+    ve.textContent = 'Todavia no hay empleados aceptados.';
+    cont.appendChild(ve);
+  } else {
+    var cajaE = document.createElement('div');
+    cajaE.className = 'sec';
+    emps.forEach(function (e) {
+      var dd = '';
+      try { dd = e.desde ? new Date(e.desde).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; } catch (err) { dd = ''; }
+      var it = document.createElement('div');
+      it.className = 'item';
+      it.innerHTML = '<div class="txt"><div class="tit">' + esc(String(e.nombre || '')) + '</div>' +
+        '<div class="meta">' + esc(String(e.correo || '')) + '</div>' +
+        '<div class="meta">Salas: ' + esc((e.salas || []).join(', ') || 'ninguna') + (dd ? ' · desde ' + esc(dd) : '') + '</div></div>';
+      cajaE.appendChild(it);
+    });
+    cont.appendChild(cajaE);
+  }
+
+  if (est.agenteNuevo && est.agenteNuevo.llave) {
+    var caj = document.createElement('div');
+    caj.id = 'agenteCreado';
+    caj.innerHTML = '<div class="n">Llave de ' + esc(est.agenteNuevo.nombre) + '. Dasela para que entre.</div><div class="k">' + esc(est.agenteNuevo.llave) + '</div>';
+    cont.appendChild(caj);
+  }
+  fila('Invitar empleado', 'correo, salas y contrasena', invitarEmpleado);
 
   function fila(titulo, sub, fn, apagado) {
     var b = document.createElement('button');
@@ -762,6 +1061,7 @@ function pintarConfig() {
   h2.style.marginTop = '22px';
   h2.textContent = 'Sala';
   cont.appendChild(h2);
+  fila('Cambiar la contraseña', 'la de esta sala', pedirClaveNueva);
   fila('Salir de la sala', 'quitar esta sala de la lista', salirDeLaSala);
   fila('Cerrar sesion', 'volver a pedir la llave', cerrarSesion);
 
@@ -1043,6 +1343,8 @@ function refrescar() {
     est.notas = d.notas || [];
     est.personas = d.personas || [];
     est.accesos = d.accesos || [];
+    est.presencia = d.presencia || {};
+    est.empleados = d.empleados || [];
     est.copia = !!d.de_copia;
     if (est.oficina) {
       var viva = est.proyectos.filter(function (p) { return p.id === est.oficina.id; })[0];
@@ -1106,9 +1408,10 @@ function iniciar() {
   };
   al('btnEntrar', 'click', function () {
     var v = $('clave').value.trim();
+    var us = $('usuario') ? $('usuario').value.trim() : '';
     if (!v) return;
     $('errorClave').textContent = '';
-    entrar(v).then(pintarSalas).catch(mostrarErrorEntrada);
+    entrar(v, us).then(pintarSalas).catch(mostrarErrorEntrada);
   });
   al('clave', 'keydown', function (e) { if (e.key === 'Enter' && $('btnEntrar')) $('btnEntrar').click(); });
   al('btnNuevaSala', 'click', function () {
@@ -1116,18 +1419,34 @@ function iniciar() {
     caja.classList.toggle('oculto');
     if (!caja.classList.contains('oculto')) $('nuevaSalaNombre').focus();
   });
+  var salaCreada = '';
   al('btnCrearSala', 'click', function () {
     var nombre = ($('nuevaSalaNombre').value || '').trim();
+    var claveP = ($('nuevaSalaClave').value || '').trim();
     if (!nombre) { $('errorClave').textContent = 'Ponle nombre a la sala.'; return; }
     $('errorClave').textContent = 'Creando sala...';
-    crearSalaRemota(nombre).then(function (d) {
-      if (!d || !d.ok || !d.sala) { $('errorClave').textContent = 'No se pudo crear la sala.'; return; }
+    crearSalaRemota(nombre, claveP).then(function (d) {
+      if (!d || !d.ok || !d.sala) {
+        $('errorClave').textContent = (d && d.error === 'clave-corta') ? 'La contraseña necesita 6 caracteres o más.'
+          : (d && d.error === 'clave-usada') ? 'Esa contraseña ya está en uso.' : 'No se pudo crear la sala.';
+        return;
+      }
       guardarSalaEnLista(d.sala.nombre, d.sala.clave, d.sala.id);
+      salaCreada = String(d.sala.clave);
       $('nuevaSalaNombre').value = '';
+      $('nuevaSalaClave').value = '';
       $('nuevaSalaCaja').classList.add('oculto');
       $('errorClave').textContent = '';
-      return entrar(String(d.sala.clave)).then(pintarSalas);
+      $('claveCreadaTexto').textContent = salaCreada;
+      $('claveCreada').classList.remove('oculto');
+      pintarSalas();
     }).catch(function () { $('errorClave').textContent = 'No se pudo crear la sala. Revisa la conexion.'; });
+  });
+  al('btnEntrarCreada', 'click', function () {
+    var k = salaCreada || ($('claveCreadaTexto').textContent || '');
+    if (!k) return;
+    $('claveCreada').classList.add('oculto');
+    entrar(k).then(pintarSalas).catch(mostrarErrorEntrada);
   });
   al('estado', 'click', function () { refrescar(); });
 
@@ -1138,6 +1457,8 @@ function iniciar() {
   }
 
   var clave = localStorage.getItem('sala_clave') || '';
+  est.usuario = localStorage.getItem('sala_usuario') || '';
+  if ($('usuario') && est.usuario) $('usuario').value = est.usuario;
   if (clave) {
     entrar(clave).catch(function (e) {
       if (e && e.message === 'clave') {
