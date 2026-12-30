@@ -253,10 +253,10 @@ html[data-modo="oscuro"] .puntos:active{background:#242424}
 html[data-modo="oscuro"] #errorClave,
 html[data-modo="oscuro"] .acc.rojo{color:#f87171}
 html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
-/* el teclado abierto: la app y la hoja se encogen para que el campo quede arriba */
-#app{height:100dvh;height:calc(100dvh - var(--kb))}
-#hoja{padding-bottom:var(--kb)}
-#hojaCaja{max-height:calc(80vh - var(--kb))}
+/* el alto de la app y de la hoja sale siempre del alto visible real (visualViewport) */
+#app{height:100dvh;height:var(--vh-app, 100dvh)}
+#hoja{height:var(--vh-app, 100dvh);padding-bottom:0}
+#hojaCaja{max-height:80%}
 #comp{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 #comp button,#ofiComp button{align-self:flex-end;height:44px}
 </style>
@@ -385,7 +385,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v91';
+var VERSION = 'v93';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -598,9 +598,13 @@ function subirCampo(el) {
   }
 }
 
+var relojTeclado = null;
+
 function ajustarTeclado() {
-  var kb = altoTeclado();
-  document.documentElement.style.setProperty('--kb', kb + 'px');
+  var vv = window.visualViewport;
+  var alto = vv && vv.height ? vv.height : window.innerHeight;
+  document.documentElement.style.setProperty('--vh-app', Math.round(alto) + 'px');
+  document.documentElement.style.setProperty('--kb', altoTeclado() + 'px');
   var a = document.activeElement;
   if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) {
     setTimeout(function () { subirCampo(a); }, 60);
@@ -620,11 +624,26 @@ function engancharTeclado() {
     window.visualViewport.addEventListener('scroll', ajustarTeclado);
   }
   window.addEventListener('resize', ajustarTeclado);
+  window.addEventListener('orientationchange', function () { setTimeout(ajustarTeclado, 300); });
+  window.addEventListener('pageshow', function () { setTimeout(ajustarTeclado, 200); });
+  document.addEventListener('visibilitychange', function () { setTimeout(ajustarTeclado, 200); });
   document.addEventListener('focusin', function (e) {
-    setTimeout(function () { ajustarTeclado(); subirCampo(e.target); }, 320);
-    setTimeout(function () { ajustarTeclado(); subirCampo(e.target); }, 620);
+    if (relojTeclado) clearInterval(relojTeclado);
+    relojTeclado = setInterval(ajustarTeclado, 400);
+    var subir = function () {
+      ajustarTeclado();
+      subirCampo(e.target);
+      try { e.target.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (err) { }
+    };
+    setTimeout(subir, 300);
+    setTimeout(subir, 600);
+    setTimeout(subir, 900);
   });
-  document.addEventListener('focusout', function () { setTimeout(ajustarTeclado, 120); });
+  document.addEventListener('focusout', function () {
+    setTimeout(ajustarTeclado, 120);
+    setTimeout(ajustarTeclado, 400);
+    setTimeout(function () { ajustarTeclado(); if (relojTeclado) { clearInterval(relojTeclado); relojTeclado = null; } }, 900);
+  });
   ['texto', 'ofiTexto'].forEach(function (id) {
     var t = $(id);
     if (!t) return;
@@ -1337,6 +1356,18 @@ function pintarConfig() {
   var cont = $('configCuerpo');
   if (!cont) return;
   cont.innerHTML = '';
+
+  var hd = document.createElement('div');
+  hd.className = 'm-tit';
+  hd.textContent = 'Version';
+  cont.appendChild(hd);
+  var vv = window.visualViewport;
+  var diag = document.createElement('div');
+  diag.style.cssText = 'font-size:13px;color:var(--gris);line-height:1.6;margin-bottom:18px';
+  diag.textContent = VERSION + ' · pantalla ' + innerWidth + 'x' + innerHeight +
+    ' · visible ' + (vv ? Math.round(vv.width) + 'x' + Math.round(vv.height) : 'sin dato') +
+    ' · teclado ' + (getComputedStyle(document.documentElement).getPropertyValue('--kb') || '0px');
+  cont.appendChild(diag);
 
   var hm = document.createElement('div');
   hm.className = 'm-tit';
