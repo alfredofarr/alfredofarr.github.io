@@ -257,6 +257,19 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
 #app{height:100dvh;height:var(--vh-app, 100dvh)}
 #hoja{height:var(--vh-app, 100dvh);padding-bottom:0}
 #hojaCaja{max-height:80%}
+
+/* oficina: el cuerpo hace scroll y el chat queda pegado abajo, siempre visible */
+#vista-oficina{display:flex;flex-direction:column;overflow:hidden}
+#vista-oficina .ofi-cab{flex:0 0 auto}
+#ofiCuerpo{flex:1 1 auto;min-height:0;overflow-y:auto}
+#ofiChat{flex:0 0 auto;margin-top:0;border-top:1px solid var(--linea);padding-top:8px;position:static;background:var(--fondo)}
+#ofiMensajes{max-height:24vh}
+@media (min-width:900px){
+  #vista-oficina{display:grid;grid-template-columns:360px 1fr;grid-template-rows:auto minmax(0,1fr);column-gap:24px}
+  #vista-oficina .ofi-cab{grid-column:1 / -1;grid-row:1}
+  #ofiChat{grid-column:1;grid-row:2;display:flex;flex-direction:column;justify-content:flex-end;border-top:0;border-right:1px solid var(--linea);padding-right:18px}
+  #ofiCuerpo{grid-column:2;grid-row:2}
+}
 #comp{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 #comp button,#ofiComp button{align-self:flex-end;height:44px}
 </style>
@@ -385,7 +398,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v93';
+var VERSION = 'v94';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
