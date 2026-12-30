@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Sala FARR</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111111">
@@ -14,6 +14,8 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%}
+#app{height:100dvh}
+#hojaCaja{max-height:80dvh}
 body{background:var(--fondo);color:var(--negro);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 input,textarea{font:inherit;color:inherit}
@@ -328,7 +330,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v77';
+var VERSION = 'v78';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -719,10 +721,15 @@ function pintarOficina() {
       (s.items2 || []).forEach(function (itm) {
         var itI = document.createElement('div');
         itI.className = 'item';
-        var eti = itm.tipo === 'archivo' ? 'archivo' : 'enlace';
-        itI.innerHTML = '<div class="txt"><div class="tit" style="font-size:14px;text-decoration:underline;word-break:break-all">' + esc(itm.nombre || itm.url || '') + '</div>' +
-          '<div class="meta">' + esc(eti) + '</div></div>';
-        itI.querySelector('.tit').onclick = function () { window.open(itm.url, '_blank'); };
+        if (itm.tipo === 'nota') {
+          itI.innerHTML = '<div class="txt"><div class="tit" style="font-size:14px;white-space:pre-wrap">' + esc(itm.url || '') + '</div><div class="meta">nota</div></div>';
+          if (puedeEditar()) itI.querySelector('.txt').onclick = function () { agregarNotaCaja(p, s, itm); };
+        } else {
+          var eti = itm.tipo === 'archivo' ? 'archivo' : 'enlace';
+          itI.innerHTML = '<div class="txt"><div class="tit" style="font-size:14px;text-decoration:underline;word-break:break-all">' + esc(itm.nombre || itm.url || '') + '</div>' +
+            '<div class="meta">' + esc(eti) + '</div></div>';
+          itI.querySelector('.tit').onclick = function () { window.open(itm.url, '_blank'); };
+        }
         cuerpo.appendChild(itI);
       });
     }
@@ -1718,6 +1725,7 @@ function menuSeccion(p, s) {
     { t: 'Agregar tarea aqui', f: function () { nuevaTarea(p, s.nombre); } },
     { t: 'Agregar enlace', f: function () { agregarEnlace(p, s); } },
     { t: 'Agregar archivo', f: function () { agregarArchivo(p, s); } },
+    { t: 'Agregar nota', f: function () { agregarNotaCaja(p, s); } },
     { t: 'Agregar votacion', f: function () { votacionDe(p.nombre + ' · ' + s.nombre); } },
     { t: 'Cambiar nombre de la caja', f: function () { renombrarSeccion(p, s); } },
     { t: 'Borrar caja', rojo: true, f: function () { borrarSeccion(p, s); } }
@@ -1734,6 +1742,18 @@ function agregarEnlace(p, s) {
       return refrescar();
     }).then(function () { aviso('Enlace agregado a la caja'); pintarOficina(); })
       .catch(function () { aviso('No se pudo agregar el enlace'); });
+  });
+}
+
+function agregarNotaCaja(p, s, itm) {
+  form([{ n: 'texto', l: 'La nota', v: itm ? String(itm.url || '') : '', tipo: 'area' }], function (v) {
+    if (!v.texto) { aviso('Escribe la nota'); return; }
+    var envio = itm
+      ? apiPost({ action: 'item_edit', id: itm.id, texto: v.texto })
+      : apiPost({ action: 'item_add', proyecto: p.nombre, caja: s.nombre, tipo: 'nota', nombre: 'nota', texto: v.texto });
+    envio.then(function () { return refrescar(); }).then(function () {
+      aviso(itm ? 'Nota guardada' : 'Nota agregada a la caja'); pintarOficina();
+    }).catch(function () { aviso('No se pudo guardar la nota'); });
   });
 }
 
@@ -2020,6 +2040,24 @@ function iniciar() {
       }
     });
   }
+}
+
+function acomodarConTeclado(el) {
+  setTimeout(function () {
+    try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
+  }, 350);
+}
+document.addEventListener('focusin', function (e) {
+  var el = e.target;
+  if (!el || (el.tagName !== 'TEXTAREA' && el.tagName !== 'INPUT')) return;
+  acomodarConTeclado(el);
+});
+if (window.visualViewport) {
+  var ajustar = function () {
+    document.documentElement.style.setProperty('--alto-teclado', (window.innerHeight - window.visualViewport.height) + 'px');
+  };
+  window.visualViewport.addEventListener('resize', ajustar);
+  window.visualViewport.addEventListener('scroll', ajustar);
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
