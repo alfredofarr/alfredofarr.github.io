@@ -323,7 +323,7 @@ html[data-modo="oscuro"] #hoja{background:rgba(0,0,0,.6)}
    Sala FARR v60 — version simple: una sala, oficinas a la izquierda,
    chat al centro, mural abajo, y tres puntos en cada cosa.
    ======================================================================= */
-var VERSION = 'v65';
+var VERSION = 'v66';
 var SALA_URL = 'https://script.google.com/macros/s/AKfycbyOTPMit9kFPQll1eJS96MbGAfZDn8-pUiANOjisV-DJDrMQ0XiIvOAcDPq7bsT6jHxJA/exec';
 var YO = 'Freddy';
 
@@ -852,7 +852,7 @@ function invitarEmpleado() {
     otras.forEach(function (c) {
       apiPostEn(c.value, { action: 'persona_set', nombre: nombre, correo: correo, llave: clave });
     });
-    apiGetParams({ action: 'empleado_invitar', name: nombre, correo: correo, salas: nombresSalas.join(', '), value: clave, text: texto }).then(function (d) {
+    apiGetParams({ action: 'empleado_invitar', name: nombre, correo: correo, salas: nombresSalas.join(', '), value: clave }).then(function (d) {
       if (!d || !d.ok) {
         aviso(d && d.error === 'correo' ? 'Revisa el correo' : 'No se pudo crear el empleado');
         return;
@@ -869,28 +869,41 @@ function invitarEmpleado() {
       }
       setTimeout(function () {
         buscarPrompt(3).then(function (pr) {
-          irA('config');
-          pintarConfig();
-          mostrarInvitacion(nombre, correo, clave, nombresSalas, 1, 0, pr || '', d.enviado, texto);
+          return apiGetParams({ action: 'pase_get', nombre: nombre }).then(function (pd) {
+            var link = (pd && pd.ok && pd.pase) ? ('https://alfredofarr.github.io/sala/?pase=' + pd.pase) : '';
+            var texto2 = 'Hola ' + nombre + ':\n\nTe doy acceso a la sala FARR.\n\nEntra con tu link de acceso (abres y entras directo, sin contrasena, y no caduca):\n' + link + '\n\nSi el link no abre: https://alfredofarr.github.io/sala/\nUsuario: ' + nombre + '\nContrasena de respaldo: ' + clave + '\n\nSalas a las que entras: ' + nombresSalas.join(', ') + '\n';
+            irA('config');
+            pintarConfig();
+            mostrarInvitacion(nombre, correo, clave, nombresSalas, 1, 0, pr || '', d.enviado, texto2, link);
+          });
         });
       }, 900);
     }).catch(function () { aviso('Sin conexion con la sala'); });
   };
 }
 
-function mostrarInvitacion(nombre, correo, clave, nombresSalas, hechas, fallidas, prompt, enviado, textoBase) {
+function mostrarInvitacion(nombre, correo, clave, nombresSalas, hechas, fallidas, prompt, enviado, textoBase, link) {
   var caja = $('formCaja');
   caja.innerHTML = '';
   var res = document.createElement('div');
   res.id = 'invRes';
   var texto = textoBase || ('Hola ' + nombre + ': contrasena: ' + clave);
   res.innerHTML = '<label>Empleado</label><div class="k">' + esc(nombre) + '</div>' +
-    '<label>Contrasena</label><div class="k">' + esc(clave) + '</div>' +
+    '<label>Link de acceso</label><div class="k" id="invLink">' + esc(link || 'se genera al abrir su ficha') + '</div>' +
+    '<label>Contrasena (respaldo)</label><div class="k">' + esc(clave) + '</div>' +
     '<div style="font-size:13px;color:var(--gris)">Salas: ' + esc(nombresSalas.join(', ')) +
     (fallidas ? ' (' + fallidas + ' no se pudo)' : '') + '</div>' +
     '<div class="previa">' + esc(texto) + '</div>' +
     '<div style="font-size:13px;margin-top:8px;color:' + (enviado ? '#15803d' : '#b91c1c') + '">' +
     (enviado ? 'Correo enviado a ' + esc(correo) : 'No se pudo mandar el correo. Mandalo tu.') + '</div>';
+  if (link) {
+    var copiarL = document.createElement('button');
+    copiarL.type = 'button'; copiarL.className = 'principal'; copiarL.textContent = 'Copiar el link';
+    copiarL.onclick = function () {
+      try { navigator.clipboard.writeText(link); aviso('Link copiado'); } catch (e) { aviso('No se pudo copiar'); }
+    };
+    res.appendChild(copiarL);
+  }
   var copiar = document.createElement('button');
   copiar.type = 'button'; copiar.textContent = 'Copiar la contrasena';
   copiar.onclick = function () {
